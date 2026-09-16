@@ -50,7 +50,9 @@ export default function AppRoot() {
         components: {
           Card: { headerFontSize: 15, paddingLG: 20 },
           Table: { headerBg: dark ? '#20242b' : '#f7f8fa', headerColor: dark ? '#d5d9e0' : '#596273' },
-          Menu: { itemBorderRadius: 8, itemMarginInline: 10, itemHeight: 42 },
+          // Keep the internal workbench denser than the former 42px/4px menu,
+          // while retaining a more forgiving hit target than the EPA navigation.
+          Menu: { itemBorderRadius: 8, itemMarginInline: 10, itemHeight: 38, itemMarginBlock: 2 },
         },
       }}
     >
