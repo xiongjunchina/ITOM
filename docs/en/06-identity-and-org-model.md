@@ -14,7 +14,7 @@
 | Person | `org_member` | Who you are (Chinese/English name / department / position / contact / skills) | Personnel Master Data | **None** |
 | Department | `department` | Where you sit in the company org structure (one person, one department; tree-shaped; types it/business/audit) | Department Management | **None** (used only as the basis for provisioning-rule matching) |
 | User group | `user_group` | Who you work with, and who tickets get assigned to | User Groups | **Group-granted roles**: a person joining the group inherits them automatically |
-| Role | `role` | What you can do in the system | Role Management | 17 built-in + custom (inheriting a built-in) |
+| Role | `role` | What you can do in the system | Role Management | 21 built-in + custom (inheriting a built-in) |
 | Business domain | `business_domain` | Which business line you serve and who owns it | Business Domain | **None** (owner is a field, not a role) |
 | External identity | `external_identity` [implemented in P0] | Which ITOM account a Feishu tenant/app identity maps to | Aily/Feishu integration | **None** (identity mapping grants no role) |
 
@@ -89,7 +89,16 @@ How IT's internal matrix management (2026-07-11 product input) is expressed in t
 
 Performance review does not treat `auth_user` roles as the evaluator assignment. Each period creates a `performance_role_assignment` snapshot with the person's business/professional role, business-domain or professional-pool scope, evaluator, and `review_mode`. An IT business-line lead proposes only business-role scores in scope; a professional-line lead proposes only professional-role scores in scope. A business BDO is a business collaboration/UAT handler, not an IT performance subject or reviewer scope. Platform roles default to `review_mode=cio_direct` and are scored directly by the CIO. No leader may self-score; the CIO finalizes leaders' own scores.
 
-The built-in roles are finalized at **17**: admin, cio, it_bm, it_tm, it_pdm, it_pdm_leader, it_pm, it_pmo, it_dev, it_dev_leader, it_ops, it_op_leader, is_mgr, it_bp, auditor, bdo, requester (manager removed, no reason to exist). **Built-in role names/descriptions are editable** (code, inheritance relationship, and deletion are locked).
+The built-in roles are finalized at **21** (matrix IT organization + FDE × Platform transformation): admin, cio, it_bm, it_tm, it_pdm, it_pdm_leader, it_pm, it_pmo, it_dev, it_dev_leader, it_ops, it_op_leader, is_mgr, it_bp, auditor, bdo, requester (manager removed, no reason to exist), plus transformation roles:
+- `fde_bp`: Business BG Resident FDE Partner (close to business frontlines, unified intake for qualification, local delivery, rule definitions, and pilot acceptance)
+- `process_owner`: E2E Process Owner (bound to the 9 core end-to-end processes, held accountable for cross-domain process outcomes and value KPIs)
+- `platform_pm`: IT Shared Platform Product Manager (governing Platform Product & Enablement, Process Automation, and Data & AI platform service catalogs, capacity, and SLA operations)
+- `dmc_reviewer`: Digital Management Committee (DMC) Technical Reviewer (gatekeeper for architecture escalation boundaries: ERP/finance, production master data, PII, and Agent credentials)
+
+**Digital Organization & Governance Hub Structure**:
+- Overall Head of Digital Organization is Dennis.
+- 熊军 (Xiong Jun) is the PMO Head, Lead PM of major strategic projects, Head of Information Security & DMC (Digital Management Committee) operations, and Head of IT Process Governance, reporting directly to Dennis; administratively linked under the AI Data group led by 陈欣 (Chen Xin), preserving structural neutrality and independence across governance gates, architecture reviews, and PMO reviews.
+- 5 Business BG resident FDE groups (Supply Chain, Finance, Sales, Product, Manufacturing) and 3 IT Shared Platform groups (Process Automation, AI Data, Devex) form the "Business BG Resident × IT Platform" matrix. **Built-in role names/descriptions are editable** (code, inheritance relationship, and deletion are locked).
 
 `bdo` = **Business Digital Owner**. Appointed by a business department, this business-side Business PO and Data Steward consolidates and filters front-line needs, defines business rules, holds the business UAT veto, drives adoption training, and stewards business terminology and data quality. BDO is a controlled subset of business users: its baseline grants service requests, knowledge lookup, and `requirements.create/view`. In the ITOM web Requirement module it sees own requirements plus requirements in each domain where its linked person is configured as `business_bdo_id`; `scope=mine` remains owner-only. Aily/MCP requirement tools remain `requester == current auth_user.id`. The BDO gains no review, project, process, or IT-internal-task authority. A normal `requester` no longer has Requirement-module permission. Startup idempotently removes the legacy `requester → requirements` permission row without rewriting historical requirements.
 

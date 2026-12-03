@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, ensure_example_delete_allowed, ensure_not_example
 from app.core.glid import new_glid
-from app.core.rbac import ADMIN, IT_PDM
+from app.core.rbac import ADMIN, CIO, DMC_REVIEWER, IT_PDM, IT_PMO
 from app.db import get_db
 from app.deps import get_current_user, require_perm
 from app.events import notifier
@@ -29,6 +29,7 @@ from app.models import (
 )
 from app.schemas.common import BatchDeleteIn, ok, paginate
 from app.services import process_engine, requirement_intake, requirement_scoring
+from app.services.process_taxonomy import get_process_taxonomy
 from app.services.requirement_access import (
     business_portal_requirement_filter,
     can_view_requirement,
@@ -73,6 +74,22 @@ class RequirementCreate(BaseModel):
     remarks: str | None = Field(default=None, max_length=1000)
     # 网页登记的“其他补充信息”附件：仅接受本人临时草稿 ID，领域服务在同一事务中绑定。
     attachment_ids: list[str] = Field(default_factory=list, max_length=10)
+    # 三层交付与 DMC 敏感标记
+    delivery_tier: str | None = "single_domain"
+    is_erp_finance: bool = False
+    is_master_data: bool = False
+    is_pii_data: bool = False
+    is_agent_credential: bool = False
+    # 流程与组织映射
+    process_code: str | None = None
+    process_name: str | None = None
+    process_owner_id: str | None = None
+    overall_pm_id: str | None = None
+    fde_bp_id: str | None = None
+    # 预留 EPA 扩展
+    epa_process_id: str | None = None
+    epa_revision_id: str | None = None
+    epa_diagram_url: str | None = None
 
 
 class RequirementUpdate(BaseModel):
@@ -96,6 +113,19 @@ class RequirementUpdate(BaseModel):
     project_id: str | None = None
     remarks: str | None = None
     closure_note: str | None = None
+    delivery_tier: str | None = None
+    is_erp_finance: bool | None = None
+    is_master_data: bool | None = None
+    is_pii_data: bool | None = None
+    is_agent_credential: bool | None = None
+    process_code: str | None = None
+    process_name: str | None = None
+    process_owner_id: str | None = None
+    overall_pm_id: str | None = None
+    fde_bp_id: str | None = None
+    epa_process_id: str | None = None
+    epa_revision_id: str | None = None
+    epa_diagram_url: str | None = None
 
 
 class ScoreIn(BaseModel):
@@ -148,6 +178,11 @@ class TaskUpdate(BaseModel):
 class ToProblemIn(BaseModel):
     title: str | None = None
     description: str = Field(min_length=1)
+
+
+class DmcReviewIn(BaseModel):
+    decision: str = Field(description="approved | rejected | waived")
+    note: str | None = None
 
 
 def _has_development_task_edit(db: Session, user: AuthUser) -> bool:
@@ -214,6 +249,26 @@ def _row(r: Requirement, db: Session, names: dict, domains: dict, status_map: di
         "route": r.implementation_route or requirement_scoring.compute_route(
             r.solution_type, r.dev_effort, cfg.effort_threshold if cfg else None
         ),
+        "delivery_tier": r.delivery_tier or "single_domain",
+        "is_erp_finance": bool(r.is_erp_finance),
+        "is_master_data": bool(r.is_master_data),
+        "is_pii_data": bool(r.is_pii_data),
+        "is_agent_credential": bool(r.is_agent_credential),
+        "dmc_review_status": r.dmc_review_status,
+        "dmc_reviewed_by": r.dmc_reviewed_by,
+        "dmc_reviewed_at": r.dmc_reviewed_at,
+        "dmc_review_note": r.dmc_review_note,
+        "process_code": r.process_code,
+        "process_name": r.process_name,
+        "process_owner_id": r.process_owner_id,
+        "process_owner_name": names.get(r.process_owner_id),
+        "overall_pm_id": r.overall_pm_id,
+        "overall_pm_name": names.get(r.overall_pm_id),
+        "fde_bp_id": r.fde_bp_id,
+        "fde_bp_name": names.get(r.fde_bp_id),
+        "epa_process_id": r.epa_process_id,
+        "epa_revision_id": r.epa_revision_id,
+        "epa_diagram_url": r.epa_diagram_url,
         **_task_progress(db, r.id),
     }
 
@@ -228,6 +283,9 @@ def _requirement_query(
     moscow: str = "",
     decision: str = "",
     scope: str = "",
+    delivery_tier: str = "",
+    dmc_review_status: str = "",
+    process_code: str = "",
 ):
     """Build the authorized requirement-list query shared by list and export."""
     query = db.query(Requirement).filter(Requirement.is_deleted.is_(False))
@@ -249,6 +307,12 @@ def _requirement_query(
         query = query.filter(Requirement.moscow == moscow)
     if decision:
         query = query.filter(Requirement.decision == decision)
+    if delivery_tier:
+        query = query.filter(Requirement.delivery_tier == delivery_tier)
+    if dmc_review_status:
+        query = query.filter(Requirement.dmc_review_status == dmc_review_status)
+    if process_code:
+        query = query.filter(Requirement.process_code == process_code)
     return query
 
 
@@ -256,6 +320,7 @@ def _requirement_query(
 def list_requirements(
     page: int = 1, page_size: int = 50, q: str = "", status: str = "",
     business_domain_id: str = "", moscow: str = "", decision: str = "", scope: str = "",
+    delivery_tier: str = "", dmc_review_status: str = "", process_code: str = "",
     db: Session = Depends(get_db), user: AuthUser = Depends(require_perm("requirements", "view")),
 ):
     query = _requirement_query(
@@ -267,6 +332,9 @@ def list_requirements(
         moscow=moscow,
         decision=decision,
         scope=scope,
+        delivery_tier=delivery_tier,
+        dmc_review_status=dmc_review_status,
+        process_code=process_code,
     )
     items, total = paginate(query.order_by(Requirement.is_example.desc(), Requirement.created_at.desc()), page, page_size)
     pend = process_engine.pending_steps_map(db, ["requirement"], [x.id for x in items], user)
@@ -956,6 +1024,12 @@ def _get_requirement(db: Session, requirement_id: str, user: AuthUser) -> Requir
     return r
 
 
+@router.get("/taxonomy")
+def get_requirements_taxonomy(db: Session = Depends(get_db), _: AuthUser = Depends(get_current_user)):
+    """获取企业流程资产分类体系（APQC + 9条E2E主业务流程 + 8大组织组）"""
+    return ok(get_process_taxonomy(db))
+
+
 @router.get("/{requirement_id}")
 def get_requirement(requirement_id: str, db: Session = Depends(get_db), user: AuthUser = Depends(require_perm("requirements", "view"))):
     r = _get_requirement(db, requirement_id, user)
@@ -1078,6 +1152,11 @@ def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session
             data[df] = _date.fromisoformat(str(data[df]))
     for k, v in data.items():
         setattr(r, k, v)
+    sensitive = any([r.is_erp_finance, r.is_master_data, r.is_pii_data, r.is_agent_credential])
+    if sensitive and r.dmc_review_status != "approved":
+        r.dmc_review_status = "pending"
+    elif not sensitive and r.dmc_review_status == "pending":
+        r.dmc_review_status = "waived"
     audit(db, "requirement", r.id, "update", user, {"fields": list(data.keys()), "workflow_edit_mode": access.mode})
     db.commit()
     return ok({"id": r.id})
@@ -1192,6 +1271,8 @@ def transition_requirement(requirement_id: str, body: TransitionIn, db: Session 
     if not _is_req_admin(db, user):
         # M31：需求状态由评分决议/转开发/转项目/流程闭环等专门动作驱动，手动流转仅 admin
         raise AppError("USE_PROCESS_STEP", "请使用评审决议、转开发/转项目或完成流程步骤推进，需求状态将自动同步", 403)
+    if r.dmc_review_status == "pending" and body.to in ("evaluating", "analyzing", "implementing", "closed"):
+        raise AppError("DMC_REVIEW_PENDING", "需求涉及核心系统、主数据、PII或Agent凭证，须先通过DMC技术预审方可流转", 400)
     # 阶段门校验
     if body.to == "analyzing" and r.status == "evaluating":
         # 评估门：从评估进入分析，必须已完成五维评分（历史六维记录仍兼容）。
@@ -1387,6 +1468,54 @@ def resubmit_requirement(
     return ok({"id": r.id, "status": r.status, "instance_id": instance.id})
 
 
+@router.post("/{requirement_id}/dmc-review")
+def dmc_review_requirement(
+    requirement_id: str,
+    body: DmcReviewIn,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(get_current_user),
+):
+    """数字化管理委员会(DMC)技术预审（架构升级边界门禁）。"""
+    r = _get_requirement(db, requirement_id, user)
+    ensure_not_example(r)
+    roles = effective_roles(db, user)
+    is_authorized = (
+        _is_req_admin(db, user)
+        or DMC_REVIEWER in roles
+        or ADMIN in roles
+        or CIO in roles
+        or IT_PMO in roles
+        or has_perm(db, user, "requirements", "admin")
+    )
+    if not is_authorized:
+        raise AppError("FORBIDDEN", "只有数字化管理委员会(DMC)预审员、CIO、PMO或系统管理员有权执行DMC技术预审", 403)
+    if body.decision not in ("approved", "rejected", "waived"):
+        raise AppError("INVALID_DECISION", "预审决议必须为 approved / rejected / waived", 400)
+
+    r.dmc_review_status = body.decision
+    r.dmc_reviewed_by = user.person_id or user.id
+    r.dmc_reviewed_at = datetime.now()
+    r.dmc_review_note = body.note
+
+    audit(db, "requirement", r.id, "dmc_review", user, {
+        "decision": body.decision,
+        "note": body.note,
+    })
+    publish(db, f"requirement.dmc_{body.decision}", "requirement", r.id, {
+        "decision": body.decision,
+        "reviewer": r.dmc_reviewed_by,
+        "note": body.note,
+    })
+    db.commit()
+    return ok({
+        "id": r.id,
+        "dmc_review_status": r.dmc_review_status,
+        "dmc_reviewed_by": r.dmc_reviewed_by,
+        "dmc_reviewed_at": r.dmc_reviewed_at,
+        "dmc_review_note": r.dmc_review_note,
+    })
+
+
 class ToProjectIn(BaseModel):
     pm_id: str
 
@@ -1396,6 +1525,8 @@ def route_to_project(requirement_id: str, body: ToProjectIn, db: Session = Depen
     """转项目管理（M16）：仅 route=转项目管理 的需求可转；指派 PM→通知其备章程建项目并关联本需求。"""
     r = _get_requirement(db, requirement_id, user)
     ensure_not_example(r)
+    if r.dmc_review_status == "pending":
+        raise AppError("DMC_REVIEW_PENDING", "需求涉及核心系统、主数据、PII或Agent凭证，须先通过DMC技术预审方可转项目", 400)
     if r.status != "analyzing":
         raise AppError("ROUTE_STAGE", "仅「方案评估（分析中）」阶段可执行转项目")
     cfg = requirement_scoring.get_config(db)
@@ -1437,6 +1568,8 @@ def route_to_dev(requirement_id: str, body: ToDevIn, db: Session = Depends(get_d
     """转开发实现：评分配置中的开发负责人处理实现交付，并先登记开发任务后才可完成该节点。"""
     r = _get_requirement(db, requirement_id, user)
     ensure_not_example(r)
+    if r.dmc_review_status == "pending":
+        raise AppError("DMC_REVIEW_PENDING", "需求涉及核心系统、主数据、PII或Agent凭证，须先通过DMC技术预审方可转开发实现", 400)
     if r.status != "analyzing":
         raise AppError("ROUTE_STAGE", "仅「方案评估（分析中）」阶段可执行转开发实现")
     cfg = requirement_scoring.get_config(db)

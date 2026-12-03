@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Collapse,
   DatePicker,
   Empty,
@@ -81,6 +82,51 @@ interface CreateFormValues {
   expected_date?: Dayjs;
   expected_effect?: string;
   business_value_note?: string;
+  // 3-tier 交付分型 & 流程架构 & 敏感属性
+  delivery_tier?: string;
+  process_code?: string;
+  is_erp_finance?: boolean;
+  is_master_data?: boolean;
+  is_pii_data?: boolean;
+  is_agent_credential?: boolean;
+}
+
+const E2E_PROCESS_OPTIONS = [
+  { value: 'O2C', label: 'O2C (从订单到收款 / Order to Cash)' },
+  { value: 'R2R', label: 'R2R (从记录到报告 / Record to Report)' },
+  { value: 'M2L', label: 'M2L (从市场到线索 / Market to Lead)' },
+  { value: 'L2O', label: 'L2O (从线索到订单 / Lead to Order)' },
+  { value: 'I2R', label: 'I2R (从议题到解决 / Issue to Resolution)' },
+  { value: 'M2O', label: 'M2O (从制造到交付 / Make to Order)' },
+  { value: 'M2S', label: 'M2S (从制造到库存 / Make to Stock)' },
+  { value: 'P2P', label: 'P2P (从采购到付款 / Procure to Pay)' },
+  { value: 'I2O', label: 'I2O (从想法到上线 / Idea to Operation)' },
+];
+
+const DELIVERY_TIER_OPTIONS = [
+  { value: 'single_domain', label: '业务BG自闭环 (single_domain)' },
+  { value: 'platform_capability', label: '平台公共能力沉淀 (platform_capability)' },
+  { value: 'cross_domain', label: '跨BG端到端协同 (cross_domain)' },
+];
+
+const DMC_STATUS_OPTIONS = [
+  { value: 'pending', label: 'DMC待审' },
+  { value: 'approved', label: 'DMC已通过' },
+  { value: 'rejected', label: 'DMC已驳回' },
+  { value: 'waived', label: '无需预审' },
+];
+
+function DeliveryTierTag({ value }: { value?: string | null }) {
+  if (value === 'platform_capability') return <Tag color="purple">平台能力</Tag>;
+  if (value === 'cross_domain') return <Tag color="orange">跨BG协同</Tag>;
+  return <Tag color="blue">BG自闭环</Tag>;
+}
+
+function DmcStatusTag({ value }: { value?: string | null }) {
+  if (value === 'pending') return <Tag color="warning">DMC待审</Tag>;
+  if (value === 'approved') return <Tag color="success">DMC已过</Tag>;
+  if (value === 'rejected') return <Tag color="error">DMC驳回</Tag>;
+  return <Tag>无需预审</Tag>;
 }
 
 type RequirementDraftAttachment = AttachmentItem & { previewUrl?: string };
@@ -165,6 +211,8 @@ export default function Requirements() {
   const [q, setQ] = useState('');
   const [domainId, setDomainId] = useState<string | undefined>();
   const [moscow, setMoscow] = useState<Moscow | undefined>();
+  const [deliveryTier, setDeliveryTier] = useState<string | undefined>();
+  const [dmcReviewStatus, setDmcReviewStatus] = useState<string | undefined>();
   const [status, setStatus] = useState<string | undefined>(); // 仅表格视图
   const [decision, setDecision] = useState<string | undefined>(); // 仅表格视图
   const [mineOnly, setMineOnly] = useState(false);
@@ -187,6 +235,8 @@ export default function Requirements() {
         q: q || undefined,
         business_domain_id: domainId || undefined,
         moscow: moscow || undefined,
+        delivery_tier: deliveryTier || undefined,
+        dmc_review_status: dmcReviewStatus || undefined,
         scope: mineOnly ? 'mine' : undefined,
       };
       // 看板：一次拉全量（上限 200 条，与后端分页上限一致），状态在前端分列
@@ -207,13 +257,15 @@ export default function Requirements() {
     } finally {
       setLoading(false);
     }
-  }, [view, q, domainId, moscow, status, decision, mineOnly, page, pageSize]);
+  }, [view, q, domainId, moscow, deliveryTier, dmcReviewStatus, status, decision, mineOnly, page, pageSize]);
 
   const exportAll = async () => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
     if (domainId) params.set('business_domain_id', domainId);
     if (moscow) params.set('moscow', moscow);
+    if (deliveryTier) params.set('delivery_tier', deliveryTier);
+    if (dmcReviewStatus) params.set('dmc_review_status', dmcReviewStatus);
     if (mineOnly) params.set('scope', 'mine');
     // 看板不展示状态/决议筛选，不能把切换视图前遗留的隐藏条件带入导出。
     if (view === 'table' && status) params.set('status', status);
@@ -335,6 +387,12 @@ export default function Requirements() {
         expected_date: values.expected_date ? values.expected_date.format('YYYY-MM-DD') : null,
         expected_effect: values.expected_effect || null,
         business_value_note: values.business_value_note || null,
+        delivery_tier: values.delivery_tier || 'single_domain',
+        process_code: values.process_code || null,
+        is_erp_finance: Boolean(values.is_erp_finance),
+        is_master_data: Boolean(values.is_master_data),
+        is_pii_data: Boolean(values.is_pii_data),
+        is_agent_credential: Boolean(values.is_agent_credential),
         attachment_ids: draftAttachments.map((attachment) => attachment.id),
       });
       message.success(t('req.created', { code: created.requirement_code ?? '' }));
@@ -379,6 +437,18 @@ export default function Requirements() {
       dataIndex: 'moscow',
       width: 100,
       render: (v: string | null) => <MoscowTag value={v} />,
+    },
+    {
+      title: '交付分型',
+      dataIndex: 'delivery_tier',
+      width: 100,
+      render: (v: string | null) => <DeliveryTierTag value={v} />,
+    },
+    {
+      title: 'DMC预审',
+      dataIndex: 'dmc_review_status',
+      width: 100,
+      render: (v: string | null) => <DmcStatusTag value={v} />,
     },
     {
       title: t('req.col.weightedTotal'),
@@ -545,6 +615,28 @@ export default function Requirements() {
               setMoscow(v);
             }}
             options={MOSCOW_OPTIONS}
+          />
+          <Select
+            placeholder="交付分型"
+            allowClear
+            style={{ width: 130 }}
+            value={deliveryTier}
+            onChange={(v) => {
+              setPage(1);
+              setDeliveryTier(v);
+            }}
+            options={DELIVERY_TIER_OPTIONS}
+          />
+          <Select
+            placeholder="DMC预审"
+            allowClear
+            style={{ width: 110 }}
+            value={dmcReviewStatus}
+            onChange={(v) => {
+              setPage(1);
+              setDmcReviewStatus(v);
+            }}
+            options={DMC_STATUS_OPTIONS}
           />
           {view === 'table' && (
             <Select
@@ -782,6 +874,28 @@ export default function Requirements() {
                     </Form.Item>
                     <Form.Item name="business_value_note" label={t('req.businessValue')}>
                       <Input.TextArea rows={2} maxLength={1000} placeholder={t('req.businessValuePlaceholder')} />
+                    </Form.Item>
+                    <Form.Item name="delivery_tier" label="交付分型" initialValue="single_domain">
+                      <Select options={DELIVERY_TIER_OPTIONS} />
+                    </Form.Item>
+                    <Form.Item name="process_code" label="归属主业务流程 (APQC / E2E)">
+                      <Select allowClear placeholder="请选择主业务流程" options={E2E_PROCESS_OPTIONS} />
+                    </Form.Item>
+                    <Form.Item label="架构升级边界与敏感属性" extra="涉及ERP核心、生产主数据、PII或Agent凭证时，将自动进入DMC技术预审门禁">
+                      <Space direction="vertical">
+                        <Form.Item name="is_erp_finance" valuePropName="checked" noStyle>
+                          <Checkbox>涉及ERP/财务核心逻辑</Checkbox>
+                        </Form.Item>
+                        <Form.Item name="is_master_data" valuePropName="checked" noStyle>
+                          <Checkbox>涉及生产主数据变更</Checkbox>
+                        </Form.Item>
+                        <Form.Item name="is_pii_data" valuePropName="checked" noStyle>
+                          <Checkbox>涉及个人敏感信息(PII)</Checkbox>
+                        </Form.Item>
+                        <Form.Item name="is_agent_credential" valuePropName="checked" noStyle>
+                          <Checkbox>涉及Agent访问凭证/高权接口</Checkbox>
+                        </Form.Item>
+                      </Space>
                     </Form.Item>
                   </>
                 ),

@@ -8,7 +8,13 @@ from app.services.org_settings import expand_department_ids, get_org_settings
 
 
 def _is_it_role(code: str | None) -> bool:
-    return bool(code and (code == "cio" or code == "is_mgr" or code.startswith("it_")))
+    return bool(
+        code
+        and (
+            code in ("cio", "is_mgr", "fde_bp", "process_owner", "platform_pm", "dmc_reviewer")
+            or code.startswith("it_")
+        )
+    )
 
 
 def it_member_ids(db: Session, active_only: bool = True) -> set[str]:

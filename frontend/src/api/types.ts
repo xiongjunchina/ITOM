@@ -25,7 +25,7 @@ export interface RecordRelationRow {
   };
 }
 
-/** 系统角色（17 个内置角色，矩阵式 IT 组织） */
+/** 系统角色（内置角色，矩阵式 IT 组织 + FDE×平台转型） */
 export type Role =
   | 'admin'
   | 'cio'
@@ -43,7 +43,11 @@ export type Role =
   | 'it_bp'
   | 'auditor'
   | 'bdo'
-  | 'requester';
+  | 'requester'
+  | 'fde_bp'
+  | 'process_owner'
+  | 'platform_pm'
+  | 'dmc_reviewer';
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: '系统管理员',
@@ -63,6 +67,10 @@ export const ROLE_LABELS: Record<Role, string> = {
   auditor: '审计员',
   bdo: 'BDO(业务数字化经理)',
   requester: '业务用户',
+  fde_bp: 'FDE业务伙伴(驻场)',
+  process_owner: '主业务流程责任人(Owner)',
+  platform_pm: 'IT平台产品经理',
+  dmc_reviewer: '数字化管理委员会(DMC)预审员',
 };
 
 export const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[];
@@ -583,6 +591,8 @@ export interface UserGroup {
   code: string;
   name: string;
   description?: string | null;
+  /** 组织组分类：fde=业务BG驻场组, platform=IT公共平台组, team=专业能力线 */
+  group_type?: 'fde' | 'platform' | 'team' | string;
   /** 组负责人（专业线 TM，人员主数据 id） */
   owner_id?: string | null;
   owner_name?: string | null;
@@ -1863,6 +1873,27 @@ export interface RequirementRow {
   implementation_route?: string | null;
   /** 已执行路径使用快照；未分流时按方案类型+开发人天+阈值实时派生。 */
   route: string | null;
+  // ---- 3-tier 交付分型 & DMC 预审 & 流程分类 ----
+  delivery_tier?: 'single_domain' | 'platform_capability' | 'cross_domain' | string;
+  is_erp_finance?: boolean;
+  is_master_data?: boolean;
+  is_pii_data?: boolean;
+  is_agent_credential?: boolean;
+  dmc_review_status?: 'pending' | 'approved' | 'rejected' | 'waived' | string | null;
+  dmc_reviewed_by?: string | null;
+  dmc_reviewed_at?: string | null;
+  dmc_review_note?: string | null;
+  process_code?: string | null;
+  process_name?: string | null;
+  process_owner_id?: string | null;
+  process_owner_name?: string | null;
+  overall_pm_id?: string | null;
+  overall_pm_name?: string | null;
+  fde_bp_id?: string | null;
+  fde_bp_name?: string | null;
+  epa_process_id?: string | null;
+  epa_revision_id?: string | null;
+  epa_diagram_url?: string | null;
   /** 示例数据（列表置顶返回，后端强制只读） */
   is_example?: boolean;
   can_edit?: boolean;
@@ -1929,6 +1960,22 @@ export interface ScoringConfig {
 export interface RequirementImportResult {
   imported: number;
   errors: { row: number; error: string }[];
+}
+
+/** 企业业务流程分类体系（APQC + 9条E2E主业务流程 + 8大组织组） */
+export interface ProcessTaxonomy {
+  e2e_processes: { code: string; name: string; description: string; default_owner_group: string }[];
+  apqc_framework: {
+    version: string;
+    operating_processes: { code: string; name: string; apqc_id: string; domain: string }[];
+    management_processes: { code: string; name: string; apqc_id: string; domain: string }[];
+  };
+  organization_groups: {
+    fde_groups: { code: string; name: string; type: string; mission: string }[];
+    platform_groups: { code: string; name: string; type: string; capabilities: string[] }[];
+  };
+  provider: string;
+  source: string;
 }
 
 /** 需求详情 */

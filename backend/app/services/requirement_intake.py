@@ -77,6 +77,9 @@ def validate_fields(db: Session, fields: dict | None) -> dict:
         "title", "req_type", "business_domain_id", "description", "source",
         "department", "expected_date", "expected_effect", "business_value_note",
         "parent_requirement_id", "remarks",
+        "delivery_tier", "is_erp_finance", "is_master_data", "is_pii_data", "is_agent_credential",
+        "process_code", "process_name", "process_owner_id", "overall_pm_id", "fde_bp_id",
+        "epa_process_id", "epa_revision_id", "epa_diagram_url",
     }
     for code in fields.keys() - allowed:
         errors.append({"code": code, "message": "字段不在 IT 需求登记表中"})
@@ -135,6 +138,16 @@ def create_requirement(db: Session, data: dict, user: AuthUser, commit: bool = T
     person = db.get(OrgMember, user.person_id) if user.person_id else None
     if normalized.get("expected_date"):
         normalized["expected_date"] = date.fromisoformat(str(normalized["expected_date"]))
+    sensitive = any([
+        normalized.get("is_erp_finance"),
+        normalized.get("is_master_data"),
+        normalized.get("is_pii_data"),
+        normalized.get("is_agent_credential"),
+    ])
+    if "dmc_review_status" not in normalized:
+        normalized["dmc_review_status"] = "pending" if sensitive else "waived"
+    if "delivery_tier" not in normalized or not normalized["delivery_tier"]:
+        normalized["delivery_tier"] = "single_domain"
     requirement = Requirement(
         **normalized,
         requirement_code=gen_code(db, Requirement, "requirement_code", "RQ"),

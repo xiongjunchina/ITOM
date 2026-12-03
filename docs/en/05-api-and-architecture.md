@@ -432,12 +432,14 @@ The Project Detail compatibility APIs `PATCH /api/projects/{id}/costs/{cost_id}`
 
 ```text
 GET/POST /api/requirements | GET /api/requirements/export | GET/PATCH /api/requirements/{id}
+GET /api/requirements/taxonomy               # APQC PCF v8.0 + 9 core E2E processes + 8 organization groups
+POST /api/requirements/{id}/dmc-review       # Digital Management Committee (DMC) technical review {decision, note}
 GET /api/requirements/template | POST /api/requirements/import
-POST /api/requirements/{id}/transition   # Registration→Analysis→Implementation→Closure/On-Hold/Cancelled, carrying stage fields
-POST /api/requirements/{id}/to-dev       # {}; fixed Requirement Scoring Rules dev_leader and an in-house-dev route snapshot
-POST /api/requirements/{id}/to-project   # {pm_id}; persists a project-route snapshot
+POST /api/requirements/{id}/transition       # Registration→Analysis→Implementation→Closure/On-Hold/Cancelled (blocked if DMC pending)
+POST /api/requirements/{id}/to-dev           # {}; fixed dev_leader and in-house-dev route snapshot (blocked if DMC pending)
+POST /api/requirements/{id}/to-project       # {pm_id}; persists project-route snapshot (blocked if DMC pending)
 GET/POST/PATCH /api/requirements/{id}/tasks
-POST /api/requirements/{id}/close        # validate all acceptance criteria checked → may carry {legacy_problem, knowledge_draft}
+POST /api/requirements/{id}/close            # validate all acceptance criteria checked → may carry {legacy_problem, knowledge_draft}
 # P1: Aily/MCP keeps BDO requirement scope owner-only; the authenticated ITOM web module additionally permits requirements in domains where the person is configured as business BDO; no second requirement entity
 ```
 

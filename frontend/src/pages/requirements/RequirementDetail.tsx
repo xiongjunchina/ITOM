@@ -48,7 +48,7 @@ import { ExampleAlert } from '../../components/ExampleTag';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
 import RecordRelationCreateButton from '../../components/RecordRelationCreateButton';
 import RecordRelationsPanel from '../../components/RecordRelationsPanel';
-import { useAuthStore } from '../../stores/auth';
+import { useAuthStore, hasPermission } from '../../stores/auth';
 import InvestmentPanel from '../../components/investment/InvestmentPanel';
 import { useRoleOptions } from '../../utils/roleOptions';
 import FlowDiagram from '../../components/FlowDiagram';
@@ -653,6 +653,17 @@ export default function RequirementDetail() {
   const navigate = useNavigate();
   const goBack = useGoBack();
   const user = useAuthStore((s) => s.user);
+  const [dmcReviewOpen, setDmcReviewOpen] = useState(false);
+  const [dmcReviewing, setDmcReviewing] = useState(false);
+  const canDmcReview = Boolean(
+    user && (
+      user.roles.includes('dmc_reviewer') ||
+      user.roles.includes('admin') ||
+      user.roles.includes('cio') ||
+      user.roles.includes('it_pmo') ||
+      hasPermission(user, 'requirements', 'admin')
+    )
+  );
   const { roleLabel } = useRoleOptions();
   const MOSCOW_OPTIONS = MOSCOW_KEYS.map((k) => ({ value: k, label: et.moscow(k) }));
 
@@ -1231,6 +1242,33 @@ export default function RequirementDetail() {
         </Space>
       </Card>
 
+      {/* DMC 架构升级边界预审提示 */}
+      {detail.dmc_review_status === 'pending' && (
+        <Alert
+          type="warning"
+          showIcon
+          message="数字化管理委员会(DMC)技术预审待决"
+          description={
+            <Space direction="vertical" size={4} style={{ width: '100%' }}>
+              <div>该需求涉及ERP/财务、生产主数据、PII或Agent凭证等架构升级边界，须由DMC技术预审通过后方可推进流转。</div>
+              {canDmcReview && (
+                <Button type="primary" size="small" onClick={() => setDmcReviewOpen(true)}>
+                  执行DMC技术预审
+                </Button>
+              )}
+            </Space>
+          }
+        />
+      )}
+      {detail.dmc_review_status === 'rejected' && (
+        <Alert
+          type="error"
+          showIcon
+          message="数字化管理委员会(DMC)技术预审已驳回"
+          description={`预审说明：${detail.dmc_review_note || '未填写'}`}
+        />
+      )}
+
       {/* 非常规状态说明 */}
       {st === 'on_hold' && (
         <Alert
@@ -1313,6 +1351,72 @@ export default function RequirementDetail() {
           <Descriptions.Item label={t('req.col.type')}>
             <Tag>{et.reqType(detail.req_type)}</Tag>
           </Descriptions.Item>
+          <Descriptions.Item label="交付分型">
+            {detail.delivery_tier === 'platform_capability' ? (
+              <Tag color="purple">平台能力沉淀</Tag>
+            ) : detail.delivery_tier === 'cross_domain' ? (
+              <Tag color="orange">跨BG协同</Tag>
+            ) : (
+              <Tag color="blue">BG单域自闭环</Tag>
+            )}
+          </Descriptions.Item>
+          <Descriptions.Item label="主业务流程">
+            {detail.process_code ? (
+              <Space>
+                <Tag color="cyan">{detail.process_code}</Tag>
+                <span>{detail.process_name || ''}</span>
+              </Space>
+            ) : (
+              '-'
+            )}
+          </Descriptions.Item>
+          <Descriptions.Item label="DMC技术预审">
+            {detail.dmc_review_status === 'pending' ? (
+              <Tag color="warning">待预审 (Pending)</Tag>
+            ) : detail.dmc_review_status === 'approved' ? (
+              <Tag color="success">已通过 (Approved)</Tag>
+            ) : detail.dmc_review_status === 'rejected' ? (
+              <Tag color="error">已驳回 (Rejected)</Tag>
+            ) : (
+              <Tag>无需预审 (Waived)</Tag>
+            )}
+          </Descriptions.Item>
+          <Descriptions.Item label="流程/组织负责人">
+            <Space split={<span>|</span>}>
+              <span>流程Owner: {detail.process_owner_name || '-'}</span>
+              <span>总体PM: {detail.overall_pm_name || '-'}</span>
+              <span>FDE BP: {detail.fde_bp_name || '-'}</span>
+            </Space>
+          </Descriptions.Item>
+          {(detail.is_erp_finance || detail.is_master_data || detail.is_pii_data || detail.is_agent_credential) && (
+            <Descriptions.Item label="架构升级边界" span={2}>
+              <Space wrap>
+                {detail.is_erp_finance && <Tag color="red">涉及ERP/财务核心</Tag>}
+                {detail.is_master_data && <Tag color="volcano">涉及生产主数据</Tag>}
+                {detail.is_pii_data && <Tag color="magenta">涉及PII个人信息</Tag>}
+                {detail.is_agent_credential && <Tag color="purple">涉及Agent凭证/高权接口</Tag>}
+              </Space>
+            </Descriptions.Item>
+          )}
+          {detail.dmc_review_note && (
+            <Descriptions.Item label="DMC预审说明" span={2}>
+              <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
+                {detail.dmc_review_note} (审核人: {detail.dmc_reviewed_by || '-'} · {fmtDt(detail.dmc_reviewed_at) || ''})
+              </Typography.Paragraph>
+            </Descriptions.Item>
+          )}
+          {(detail.epa_process_id || detail.epa_diagram_url) && (
+            <Descriptions.Item label="EPA流程架构平台" span={2}>
+              <Space>
+                {detail.epa_process_id && <Tag color="geekblue">EPA流程: {detail.epa_process_id}</Tag>}
+                {detail.epa_diagram_url && (
+                  <Button type="link" size="small" href={detail.epa_diagram_url} target="_blank">
+                    在EPA流程平台查看流程全景 ↗
+                  </Button>
+                )}
+              </Space>
+            </Descriptions.Item>
+          )}
           <Descriptions.Item label={t('req.col.domain')}>{detail.business_domain_name ?? '-'}</Descriptions.Item>
           <Descriptions.Item label={t('req.source')}>{detail.source || '-'}</Descriptions.Item>
           <Descriptions.Item label={t('req.requester')}>{detail.requester_name ?? '-'}</Descriptions.Item>
@@ -1878,6 +1982,56 @@ export default function RequirementDetail() {
         <div style={{ marginBottom: 8 }}>{t('req.closeReason')}</div>
         <Input.TextArea rows={3} maxLength={500} value={closeReason} onChange={(e) => setCloseReason(e.target.value)}
           placeholder={t('req.closeReasonPlaceholder')} />
+      </Modal>
+
+      {/* DMC 架构升级预审 Modal */}
+      <Modal
+        title="数字化管理委员会(DMC)技术预审"
+        open={dmcReviewOpen}
+        onCancel={() => setDmcReviewOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          layout="vertical"
+          onFinish={async (values: { decision: string; note?: string }) => {
+            setDmcReviewing(true);
+            try {
+              await api.post(`/requirements/${id}/dmc-review`, values);
+              message.success('DMC技术预审决议已提交');
+              setDmcReviewOpen(false);
+              void load();
+            } catch {
+              // 已统一提示
+            } finally {
+              setDmcReviewing(false);
+            }
+          }}
+        >
+          <Form.Item
+            name="decision"
+            label="预审决议"
+            rules={[{ required: true, message: '请选择预审决议' }]}
+            initialValue="approved"
+          >
+            <Radio.Group>
+              <Radio.Button value="approved">通过 (Approved)</Radio.Button>
+              <Radio.Button value="rejected">驳回 (Rejected)</Radio.Button>
+              <Radio.Button value="waived">豁免 (Waived)</Radio.Button>
+            </Radio.Group>
+          </Form.Item>
+          <Form.Item name="note" label="预审意见 / 架构要求">
+            <Input.TextArea rows={3} placeholder="请填写DMC技术预审意见、架构改造要求或安全合规指示..." />
+          </Form.Item>
+          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+            <Space>
+              <Button onClick={() => setDmcReviewOpen(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" loading={dmcReviewing}>
+                提交预审决议
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
       </Modal>
 </Space>
   );

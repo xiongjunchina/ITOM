@@ -152,6 +152,7 @@ class UserGroup(GlidBase):
     code: Mapped[str] = mapped_column(String(32), unique=True)
     name: Mapped[str] = mapped_column(String(64))
     description: Mapped[str | None] = mapped_column(Text)
+    group_type: Mapped[str] = mapped_column(String(32), default="team", comment="fde_group/platform_group/team")
     roles: Mapped[list | None] = mapped_column(JsonCol, default=list, comment="组授予的角色（人进组自动继承）")
     owner_id: Mapped[str | None] = mapped_column(ForeignKey("org_member.id"), comment="组负责人/专业线 TM")
 

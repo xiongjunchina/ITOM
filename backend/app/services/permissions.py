@@ -162,6 +162,10 @@ DEFAULT_MATRIX: dict[str, dict[str, str]] = {
                                            "reports_finance": "v", "reports_people": "v",
                                            "investment_costs": "vced", "investment_worklogs": "e"}),
     "is_mgr": _merge(_staff_base(), {"problems": "ce", "cmdb": "ce", "admin_audit": "v"}),
+    "fde_bp": _merge(_staff_base(), {"requirements": "vce", "projects": "vce", "platform_portfolio": "vc"}),
+    "process_owner": _merge(_staff_base(), {"requirements": "vce", "process_definitions": "vce", "process_monitor": "vce"}),
+    "platform_pm": _merge(_staff_base(), {"requirements": "vce", "projects": "vce", "platform_portfolio": "vced", "platform_capacity": "vced"}),
+    "dmc_reviewer": _merge(_staff_base(), {"requirements": "vce", "projects": "vce", "admin_audit": "v"}),
     # 矩阵式组织三角色（docs/06 §七）——默认值是起点，全部可在权限配置页调整
     "cio": _merge(_staff_base(), {
         "catalog": "ce", "cmdb": "ce", "problems": "ce", "vendors": "ce", "contracts": "ce",

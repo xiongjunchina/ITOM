@@ -430,12 +430,14 @@ GET /api/projects/{id}/gantt             # 甘特数据(任务+依赖+里程碑)
 
 ```text
 GET/POST /api/requirements | GET /api/requirements/export | GET/PATCH /api/requirements/{id}
+GET /api/requirements/taxonomy               # APQC PCF v8.0 + 9 条核心 E2E 主流程 + 8 组织组资产
+POST /api/requirements/{id}/dmc-review       # 数字化管理委员会(DMC)技术预审 {decision, note}
 GET /api/requirements/template | POST /api/requirements/import
-POST /api/requirements/{id}/transition   # 登记→分析→实现→关闭/搁置/取消，携带阶段字段
-POST /api/requirements/{id}/to-dev       # {}；固定使用需求评分规则 dev_leader，并写入开发路径快照
-POST /api/requirements/{id}/to-project   # {pm_id}；写入项目路径快照
+POST /api/requirements/{id}/transition       # 登记→分析→实现→关闭/搁置/取消（DMC待审状态下阻断）
+POST /api/requirements/{id}/to-dev           # {}；固定使用需求评分规则 dev_leader，写入开发路径快照（DMC待审阻断）
+POST /api/requirements/{id}/to-project       # {pm_id}；写入项目路径快照（DMC待审阻断）
 GET/POST/PATCH /api/requirements/{id}/tasks
-POST /api/requirements/{id}/close        # 校验验收标准全勾 → 可带 {legacy_problem, knowledge_draft}
+POST /api/requirements/{id}/close            # 校验验收标准全勾 → 可带 {legacy_problem, knowledge_draft}
 # P1：仅 BDO/授权 IT 角色复用 requirements.create/view；Aily/MCP 强制本人范围，网页 BDO 范围为本人需求及其被配置为业务 BDO 的服务域需求；不新增第二套需求实体
 ```
 

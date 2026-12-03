@@ -59,11 +59,11 @@ Workflow runtime uses the newest non-deleted pending `process_task` as the curre
 
 ### 1.1a role — role registry [cfg] (added 2026-07-10)
 
-code UNIQUE, name, description, base_role (the built-in role code that a custom role inherits; empty for built-ins), is_builtin. The 17 built-in roles are seeded and their codes are read-only; `bdo` (Business Digital Owner) is a controlled business-user subset and the Requirement-module permission is granted to it rather than to `requester`. Custom roles inherit API permissions via base_role and can be referenced by workflow_transition.allowed_roles and process_step.default_role.
+code UNIQUE, name, description, base_role (the built-in role code that a custom role inherits; empty for built-ins), is_builtin. The 21 built-in roles (including transformation roles fde_bp, process_owner, platform_pm, and dmc_reviewer) are seeded and their codes are read-only; `bdo` (Business Digital Owner) is a controlled business-user subset and the Requirement-module permission is granted to it rather than to `requester`. Custom roles inherit API permissions via base_role and can be referenced by workflow_transition.allowed_roles and process_step.default_role.
 
-### 1.1b user_group / user_group_member — user groups (added 2026-07-10)
+### 1.1b user_group / user_group_member — user groups (added 2026-07-10, M2.5/transformation extension)
 
-user_group: code UNIQUE, name, description. user_group_member: group_id + person_id UNIQUE composite. The authorization/assignment reference key is `group:<group-code>`.
+user_group: code UNIQUE, name, description, group_type (VARCHAR(32), default "team", choices "fde" = Business BG resident team, "platform" = IT shared platform group, "team" = technical capability line). user_group_member: group_id + person_id UNIQUE composite. The authorization/assignment reference key is `group:<group-code>`.
 
 ### 1.2 org_member — personnel master data
 
@@ -313,6 +313,9 @@ A cross-requirement/project record of an offline governance decision. It stores 
 | --- | --- |
 | Required at registration | title, req_type (business/functional/data/integration/compliance), business_domain_id FK, description |
 | Optional at registration | source, parent_requirement_id FK, department, expected_date, expected_effect, business_value_note |
+| Delivery Tier & Process | delivery_tier (single_domain/platform_capability/cross_domain, default single_domain), process_code (APQC/E2E main process code), process_name, process_owner_id FK→org_member, overall_pm_id FK→org_member, fde_bp_id FK→org_member |
+| Architecture Boundary & DMC | is_erp_finance (affects ERP/finance), is_master_data (affects production master data), is_pii_data (affects PII), is_agent_credential (affects Agent credentials); dmc_review_status (pending/approved/rejected/waived, defaults to pending if sensitive flags set), dmc_reviewed_by FK→org_member, dmc_reviewed_at, dmc_review_note |
+| EPA Platform Contracts | epa_process_id (EPA process asset ID), epa_revision_id (diagram revision), epa_diagram_url (process diagram URL); reserved federation contracts while operating 100% standalone |
 | Evaluation stage | current five D1–D5 scores; legacy d6_speed compatibility; decision, solution_type, PRD/dev effort |
 | Analysis stage | moscow, owner FK, target_date, solution, acceptance_criteria JSONB |
 | Implementation stage | project_id FK (optional attachment), implementation_route (nullable route snapshot: In-house Dev / To Project; written when routing is executed and never backfilled into history) |

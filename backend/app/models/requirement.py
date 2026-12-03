@@ -7,7 +7,7 @@ M10/M117：MoSCoW 单字段升级为当前五维加权评分 + 四象限决策�
 """
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import GlidBase, JsonCol
@@ -42,6 +42,28 @@ class Requirement(GlidBase):
     dev_effort: Mapped[float | None] = mapped_column(Float, comment="开发人天")
     # 在实际执行“转开发实现/转项目管理”时冻结路径；不回填历史记录，避免评分阈值调整后改写既有流转事实。
     implementation_route: Mapped[str | None] = mapped_column(String(32), comment="实现路径快照：需求开发实现/转项目管理")
+    # 新组织运作三层交付分型
+    delivery_tier: Mapped[str | None] = mapped_column(String(32), default="single_domain", comment="三层交付：single_domain(单领域)/platform_capability(共用能力)/cross_domain(跨领域)")
+    # DMC 升级边界与敏感标记（触发强制技术预审）
+    is_erp_finance: Mapped[bool] = mapped_column(Boolean, default=False, comment="涉及ERP/财务系统变更")
+    is_master_data: Mapped[bool] = mapped_column(Boolean, default=False, comment="涉及生产主数据变更")
+    is_pii_data: Mapped[bool] = mapped_column(Boolean, default=False, comment="涉及PII个人敏感数据")
+    is_agent_credential: Mapped[bool] = mapped_column(Boolean, default=False, comment="涉及Agent凭证/密钥/外部接口")
+    # DMC 技术预审流
+    dmc_review_status: Mapped[str | None] = mapped_column(String(32), default=None, comment="DMC技术预审状态：pending(待预审)/approved(已通过)/rejected(已驳回)/waived(无需预审)")
+    dmc_reviewed_by: Mapped[str | None] = mapped_column(String(26), comment="DMC预审人 auth_user.id")
+    dmc_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, comment="DMC预审时间")
+    dmc_review_note: Mapped[str | None] = mapped_column(Text, comment="DMC预审意见")
+    # APQC / 端到端流程归属
+    process_code: Mapped[str | None] = mapped_column(String(64), index=True, comment="标准流程编码，如 O2C, P2P, APQC-4.2.1")
+    process_name: Mapped[str | None] = mapped_column(String(128), comment="标准流程名称")
+    process_owner_id: Mapped[str | None] = mapped_column(ForeignKey("org_member.id"), comment="流程责任人")
+    overall_pm_id: Mapped[str | None] = mapped_column(ForeignKey("org_member.id"), comment="跨领域整体交付负责人")
+    fde_bp_id: Mapped[str | None] = mapped_column(ForeignKey("org_member.id"), comment="业务FDE BP负责人")
+    # 预留未来 EPA 资产正式导入后的集成接口字段（当前允许 NULL）
+    epa_process_id: Mapped[str | None] = mapped_column(String(64), comment="EPA系统永久流程定义ID (预留)")
+    epa_revision_id: Mapped[str | None] = mapped_column(String(64), comment="EPA发布版本修订ID (预留)")
+    epa_diagram_url: Mapped[str | None] = mapped_column(String(255), comment="EPA流程画布URL (预留)")
     # 分析阶段
     moscow: Mapped[str | None] = mapped_column(String(2), comment="M/S/C/W（辅助标签）")
     owner: Mapped[str | None] = mapped_column(ForeignKey("org_member.id"), comment="负责人")

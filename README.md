@@ -3,11 +3,19 @@
 > 项目代号 `ITOM`（曾用名 New_AOM，2026-07-14 更名；基于 SN-AOM 简化重构）。内部技术标识（数据库名 new_aom、日志前缀 aom.*、前端存储键 aom-*）沿用不变。中英双语文档；中文为准，English section below.
 
 面向 IT 团队的轻量运营管理平台，覆盖**总览 / ITSM 服务 / 项目管理 / 需求管理 / 流程引擎 / 团队管理**，并提供跨域的**统一报表中心**。
-平台产品运营中枢方案 B 的 P0 已形成经本地验证的候选版本：ITOM 作为平台产品与赋能组的运营管理控制台，保持流程、数据、AI、集成和架构专业系统的权威边界。
+适配最新数字化组织运作转型（“业务BG驻场 × IT平台”双轮驱动）：
+- **5 大业务驻场 FDE 组 × 3 大专业平台能力组**：引入 `fde_bp`、`process_owner`、`platform_pm` 与 `dmc_reviewer` 角色，支撑用户组分类（`group_type`：fde/platform/team）；
+- **3-tier 需求分型交付模型**：BG 单域自闭环（`single_domain`）、平台能力沉淀（`platform_capability`）、跨 BG 端到端协同（`cross_domain`）；
+- **架构升级边界与 DMC 技术预审门禁**：对涉及 ERP/财务、生产主数据、个人信息 PII 和 Agent 访问凭证的需求实行强制 DMC 技术预审，阻断流转直至审批闭环；
+- **内置流程资产体系与 EPA 接口预留**：内置 APQC PCF v8.0 与 9 大端到端主业务流程，完全独立自闭环运行；预留企业流程架构治理平台（EPA）联合契约字段（`epa_process_id`、`epa_diagram_url` 等）。
 核心设计原则：创建表单必填 ≤5、派生数据零录入（实时指标不手工维护）、事件驱动（积分 + 通知同一出口）。
 
 A lightweight operations-management platform for IT teams covering **Dashboard / ITSM / Projects / Requirements / Process engine / Team management**, with a cross-domain **Report Center**.
-P0 of Option B for the Platform Product Operations Hub is now a locally verified candidate. ITOM acts as the operations-management console for the Platform Product and Enablement team while professional process, data, AI, integration, and architecture systems remain authoritative.
+Adapted to the latest digital organization transformation ("Business BG Resident × IT Platform" dual-drive):
+- **5 Business BG Resident FDE Groups × 3 IT Shared Platform Groups**: introduced `fde_bp`, `process_owner`, `platform_pm`, and `dmc_reviewer` roles, supporting user group taxonomy (`group_type`: fde/platform/team);
+- **3-tier Requirement Delivery Model**: BG self-contained (`single_domain`), platform capability consolidation (`platform_capability`), and cross-BG E2E alignment (`cross_domain`);
+- **Architecture Escalation Boundary & DMC Technical Review Gate**: mandatory DMC pre-review gate for demands touching ERP/finance, production master data, PII, and Agent credentials;
+- **Built-in Process Asset Taxonomy & Reserved EPA Contracts**: embedded APQC PCF v8.0 and 9 core E2E processes operating 100% standalone, while reserving EPA federation contract fields (`epa_process_id`, `epa_diagram_url`, etc.).
 Design principles: ≤5 required fields per create form, zero manual entry for live derived metrics, and event-driven processing (points + notifications share one outbox).
 
 ---

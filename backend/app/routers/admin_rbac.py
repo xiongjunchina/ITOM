@@ -44,6 +44,7 @@ class GroupCreate(BaseModel):
     code: str = Field(min_length=2, max_length=32, pattern=r"^[a-z][a-z0-9_]+$")
     name: str = Field(min_length=1, max_length=64)
     description: str | None = None
+    group_type: str = "team"
     roles: list[str] = []
     owner_id: str | None = None
 
@@ -51,6 +52,7 @@ class GroupCreate(BaseModel):
 class GroupUpdate(BaseModel):
     name: str | None = None
     description: str | None = None
+    group_type: str | None = None
     roles: list[str] | None = None
     owner_id: str | None = None
 
@@ -171,6 +173,7 @@ def _group_row(g: UserGroup, db: Session) -> dict:
     owner = db.get(OrgMember, g.owner_id) if g.owner_id else None
     return {
         "id": g.id, "code": g.code, "name": g.name, "description": g.description,
+        "group_type": getattr(g, "group_type", "team") or "team",
         "roles": g.roles or [],
         "owner_id": g.owner_id, "owner_name": owner.name if owner else None,
         "members": [{"id": m.id, "name": m.name} for m in members],
