@@ -76,6 +76,7 @@ interface CatalogFormValues {
 interface ItemFormValues {
   name: string;
   catalog_id: string;
+  scope_type?: string;
   service_type?: string;
   owner?: string;
   description?: string;
@@ -667,6 +668,7 @@ export default function CatalogPage() {
     itemForm.resetFields();
     itemForm.setFieldsValue({
       ...(selectedCatalog != null ? { catalog_id: selectedCatalog } : {}),
+      scope_type: '标准 IT 服务',
       target_audience_mode: 'all',
       default_priority: 'P3',
       process_definition_id: processDefinitions.find((row) => row.code === 'sr_flow')?.id,
@@ -684,10 +686,17 @@ export default function CatalogPage() {
     setAudienceMode(mode);
     setAudienceRefs(refs);
     setAudienceDraftRefs(refs);
+    const resolvedScope = it.scope_type
+      || (it.service_type?.includes('平台') ? '平台共用服务' : (it.service_type?.includes('业务') ? '业务专属服务' : '标准 IT 服务'));
+    const resolvedServiceType = it.service_type?.includes('平台') || it.service_type?.includes('业务')
+      ? (it.service_type.includes('平台') || it.service_type.includes('业务') ? undefined : it.service_type)
+      : it.service_type;
+
     itemForm.setFieldsValue({
       name: it.name,
       catalog_id: it.catalog_id,
-      service_type: it.service_type ?? undefined,
+      scope_type: resolvedScope,
+      service_type: resolvedServiceType ?? undefined,
       owner: it.owner ?? undefined,
       description: it.description ?? undefined,
       sla_response_hours: it.sla_response_hours ?? undefined,
@@ -752,25 +761,41 @@ export default function CatalogPage() {
       ),
     },
     {
-      title: t('itsm.f.type'),
-      dataIndex: 'service_type',
+      title: '治理/跨域属性',
+      dataIndex: 'scope_type',
       width: 140,
       filters: [
-        { text: '🌟 平台共用服务', value: '平台' },
-        { text: '🏢 业务专属服务', value: '业务' },
-        { text: '💻 标准 IT 服务', value: '标准' },
+        { text: '🌟 平台共用服务', value: '平台共用服务' },
+        { text: '🏢 业务专属服务', value: '业务专属服务' },
+        { text: '💻 标准 IT 服务', value: '标准 IT 服务' },
       ],
-      onFilter: (value, record) => Boolean(record.service_type && record.service_type.includes(String(value))),
-      render: (v: string | undefined) => {
-        if (!v) return <Tag color="default">未设置</Tag>;
-        if (v.includes('平台')) {
+      onFilter: (value, record) => {
+        const actual = record.scope_type || (record.service_type?.includes('平台') ? '平台共用服务' : (record.service_type?.includes('业务') ? '业务专属服务' : '标准 IT 服务'));
+        return actual === value;
+      },
+      render: (_: unknown, record) => {
+        const val = record.scope_type || (record.service_type?.includes('平台') ? '平台共用服务' : (record.service_type?.includes('业务') ? '业务专属服务' : '标准 IT 服务'));
+        if (val === '平台共用服务' || val.includes('平台')) {
           return (
             <Tag color="purple" style={{ fontWeight: 600, border: '1px solid #d3adf7' }}>
-              平台共用服务
+              🌟 平台共用
             </Tag>
           );
         }
-        if (v.includes('业务')) return <Tag color="cyan">业务专属服务</Tag>;
+        if (val === '业务专属服务' || val.includes('业务')) {
+          return <Tag color="cyan">🏢 业务专属</Tag>;
+        }
+        return <Tag color="default">💻 标准 IT</Tag>;
+      },
+    },
+    {
+      title: t('itsm.f.type'),
+      dataIndex: 'service_type',
+      width: 130,
+      render: (v: string | undefined) => {
+        if (!v || v.includes('平台') || v.includes('专属')) {
+          return <span style={{ color: '#bfbfbf' }}>通用支持</span>;
+        }
         return <Tag color="blue">{v}</Tag>;
       },
     },
@@ -1441,34 +1466,38 @@ export default function CatalogPage() {
             />
           </Form.Item>
           <Form.Item
+            name="scope_type"
+            label="治理与跨域属性"
+            rules={[{ required: true, message: '请选择治理与跨域属性' }]}
+            initialValue="标准 IT 服务"
+            extra="平台共用服务跨域沉淀为公共底座并计入平台大盘；业务专属服务面向独立业务域定制"
+          >
+            <Select
+              options={[
+                { value: '标准 IT 服务', label: '💻 标准 IT 服务 (Standard IT Service) - 普惠全员的基础通用服务' },
+                { value: '平台共用服务', label: '🌟 平台共用服务 (Platform Shared Service) - 跨部门/业务线共享底座' },
+                { value: '业务专属服务', label: '🏢 业务专属服务 (Business Dedicated Service) - 特定事业部/业务域专属' },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
             name="service_type"
-            label={t('itsm.f.serviceType')}
-            extra="可选择「平台共用服务」进行标识与高亮沉淀，或选择常见服务分类"
+            label="技术服务类别"
+            extra="描述该服务的技术形态或职能分类（如账号与权限、软硬件支持等）"
           >
             <Select
               allowClear
               showSearch
-              placeholder="请选择或输入服务类型（如：平台共用服务 / 业务专属服务）"
+              placeholder="请选择技术服务类别"
               options={[
-                {
-                  label: '平台与跨域属性',
-                  options: [
-                    { value: '平台共用服务', label: '🌟 平台共用服务 (Platform Shared Service)' },
-                    { value: '业务专属服务', label: '🏢 业务专属服务 (Business Dedicated Service)' },
-                    { value: '标准 IT 服务', label: '💻 标准 IT 服务 (Standard IT Service)' },
-                  ],
-                },
-                {
-                  label: '技术服务分类',
-                  options: [
-                    { value: '账号与权限', label: '🔑 账号与权限' },
-                    { value: '软硬件支持', label: '🖥️ 软硬件支持' },
-                    { value: '办公协同', label: '📊 办公协同' },
-                    { value: '网络与连接', label: '🌐 网络与连接' },
-                    { value: '数据与报表', label: '📈 数据与报表' },
-                    { value: '信息安全', label: '🛡️ 信息安全' },
-                  ],
-                },
+                { value: '账号与权限', label: '🔑 账号与权限' },
+                { value: '软硬件支持', label: '🖥️ 软硬件支持' },
+                { value: '办公协同', label: '📊 办公协同' },
+                { value: '网络与连接', label: '🌐 网络与连接' },
+                { value: '应用与业务系统', label: '⚙️ 应用与业务系统' },
+                { value: '数据与报表', label: '📈 数据与报表' },
+                { value: '信息安全', label: '🛡️ 信息安全' },
+                { value: '日常运维支持', label: '🛠️ 日常运维支持' },
               ]}
             />
           </Form.Item>

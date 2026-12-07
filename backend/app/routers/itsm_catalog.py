@@ -348,7 +348,8 @@ def _item_row(i: ServiceItem, db: Session) -> dict:
     return {
         "id": i.id, "item_code": i.item_code, "name": i.name, "is_example": i.is_example,
         "catalog_id": i.catalog_id, "catalog_name": i.catalog.name if i.catalog else None,
-        "service_type": i.service_type, "owner": i.owner, "owner_name": owner.name if owner else None,
+        "service_type": i.service_type, "scope_type": i.scope_type or "标准 IT 服务",
+        "owner": i.owner, "owner_name": owner.name if owner else None,
         "description": i.description,
         "sla_response_hours": i.sla_response_hours, "sla_resolution_hours": i.sla_resolution_hours,
         "target_audience": i.target_audience, "target_audience_mode": i.target_audience_mode or "all",
@@ -378,6 +379,7 @@ def list_items(
     catalog_id: str = "",
     q: str = "",
     status: str = "",
+    scope_type: str = "",
     sort_by: str = "",
     sort_dir: str = "ascend",
     db: Session = Depends(get_db),
@@ -391,6 +393,8 @@ def list_items(
     query = db.query(ServiceItem).filter(ServiceItem.is_deleted.is_(False))
     if catalog_id:
         query = query.filter(ServiceItem.catalog_id == catalog_id)
+    if scope_type:
+        query = query.filter(ServiceItem.scope_type == scope_type)
     if q:
         keyword = f"%{q.strip()}%"
         query = query.outerjoin(OrgMember, ServiceItem.owner == OrgMember.id).filter(
@@ -398,6 +402,7 @@ def list_items(
                 ServiceItem.item_code.ilike(keyword),
                 ServiceItem.name.ilike(keyword),
                 ServiceItem.service_type.ilike(keyword),
+                ServiceItem.scope_type.ilike(keyword),
                 ServiceItem.target_audience.ilike(keyword),
                 OrgMember.name.ilike(keyword),
             )
@@ -408,6 +413,7 @@ def list_items(
         "item_code": ServiceItem.item_code,
         "name": ServiceItem.name,
         "service_type": ServiceItem.service_type,
+        "scope_type": ServiceItem.scope_type,
         "status": ServiceItem.status,
         "created_at": ServiceItem.created_at,
     }

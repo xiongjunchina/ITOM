@@ -145,7 +145,8 @@ code, name, tier (gold/silver/bronze), description, sort, status.
 | item_code | UNIQUE | Automatic |
 | name | VARCHAR(128) | Required |
 | catalog_id | FK→service_catalog | Required |
-| service_type | VARCHAR(32) | Dictionary |
+| service_type | VARCHAR(32) | Technical service category (e.g. Account & Permissions, Hardware & Software, Collaboration) |
+| scope_type | VARCHAR(32) | Governance & scope attribute (Platform Shared Service / Business Dedicated Service / Standard IT Service; default Standard IT Service) |
 | owner | FK→org_member | |
 | description | TEXT | |
 | sla_response_hours / sla_resolution_hours | FLOAT | Overrides the SLA policy default; nullable |

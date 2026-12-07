@@ -38,6 +38,7 @@ CATALOG_SHEETS = [
         Col("sla_response_hours", "SLA响应(小时)", kind="float", hint="留空=使用全局策略"),
         Col("sla_resolution_hours", "SLA解决(小时)", kind="float", hint="留空=使用全局策略"),
         Col("target_audience", "服务对象"),
+        Col("scope_type", "治理属性", hint="平台共用服务 / 业务专属服务 / 标准 IT 服务，留空默认标准 IT 服务"),
     ]),
 ]
 
@@ -152,6 +153,7 @@ async def import_catalog(file: UploadFile, db: Session = Depends(get_db), actor=
             item_code=gen_code(db, ServiceItem, "item_code", "SI"),
             name=r["name"], catalog_id=catalog.id,
             service_type=r.get("service_type"),
+            scope_type=r.get("scope_type") or "标准 IT 服务",
             owner=members.get(r.get("owner_name") or ""),
             description=r.get("description"),
             sla_response_hours=r.get("sla_response_hours"),

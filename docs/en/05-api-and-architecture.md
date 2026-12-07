@@ -372,7 +372,7 @@ POST /api/tickets/{id}/satisfaction      # requester rating
 POST /api/tickets/{id}/escalate-problem  # one-click escalation to a problem
 POST /api/tickets/{id}/to-knowledge      # one-click knowledge capture (draft)
 GET/POST/PATCH /api/problems | POST /api/problems/{id}/transition
-GET/POST/PATCH /api/catalogs | /api/service-items. The catalog list returns `item_count` plus `published_item_count` and `unpublished_item_count`; the service-item GET endpoint accepts `catalog_id`, `q` (code/name/type/audience/owner keyword), `status` (published/unpublished; omitted means all), `sort_by`, and `sort_dir` for list filtering and sorting.
+GET/POST/PATCH /api/catalogs | /api/service-items. The catalog list returns `item_count` plus `published_item_count` and `unpublished_item_count`; the service-item GET endpoint accepts `catalog_id`, `scope_type` (Platform Shared Service / Business Dedicated Service / Standard IT Service), `q` (code/name/type/scope/audience/owner keyword), `status` (published/unpublished; omitted means all), `sort_by`, and `sort_dir` for list filtering and sorting. POST/PATCH supports decoupled dual-dimension maintenance of `scope_type` (governance attribute) and `service_type` (technical category).
 GET /api/service-items/{id}/form                # P1 active form visible to the requester
 GET/POST /api/service-items/{id}/form-versions | POST /api/service-items/{id}/form-versions/{version}/publish   # P1
 GET/PUT /api/service-items/{id}/dispatch-rule  # P1 item rule; runtime also resolves catalog/global fallback

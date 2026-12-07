@@ -370,7 +370,7 @@ POST /api/tickets/{id}/satisfaction      # requester 评价
 POST /api/tickets/{id}/escalate-problem  # 一键升级为问题
 POST /api/tickets/{id}/to-knowledge      # 一键沉淀知识(草稿)
 GET/POST/PATCH /api/problems | POST /api/problems/{id}/transition
-GET/POST/PATCH /api/catalogs | /api/service-items。目录列表返回 `item_count` 及按状态拆分的 `published_item_count`、`unpublished_item_count`；服务项 GET 支持 `catalog_id`、`q`（编号/名称/类型/服务对象/负责人关键字）、`status`（上架/下架，未传表示全部）、`sort_by` 与 `sort_dir` 参数，列表页据此实现筛选和排序。
+GET/POST/PATCH /api/catalogs | /api/service-items。目录列表返回 `item_count` 及按状态拆分的 `published_item_count`、`unpublished_item_count`；服务项 GET 支持 `catalog_id`、`scope_type`（平台共用服务/业务专属服务/标准 IT 服务）、`q`（编号/名称/类型/治理属性/服务对象/负责人关键字）、`status`（上架/下架，未传表示全部）、`sort_by` 与 `sort_dir` 参数，列表页据此实现筛选和排序。POST/PATCH 支持 `scope_type` 与 `service_type` 双维度治理属性与技术类型解耦维护。
 GET /api/service-items/{id}/form                # P1：当前用户可申请的已发布表单
 GET/POST /api/service-items/{id}/form-versions | POST /api/service-items/{id}/form-versions/{version}/publish   # P1：动态表单版本
 GET/PUT /api/service-items/{id}/dispatch-rule  # P1：服务项派单规则；运行时仍支持目录/全局兜底

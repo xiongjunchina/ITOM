@@ -24,7 +24,10 @@ class ServiceItem(GlidBase):
     item_code: Mapped[str] = mapped_column(String(32), unique=True)
     name: Mapped[str] = mapped_column(String(128))
     catalog_id: Mapped[str] = mapped_column(ForeignKey("service_catalog.id"))
-    service_type: Mapped[str | None] = mapped_column(String(32))
+    service_type: Mapped[str | None] = mapped_column(String(32), comment="技术服务分类，如账号与权限/办公协同")
+    scope_type: Mapped[str | None] = mapped_column(
+        String(32), default="标准 IT 服务", comment="治理/跨域属性：平台共用服务/业务专属服务/标准 IT 服务"
+    )
     owner: Mapped[str | None] = mapped_column(ForeignKey("org_member.id"))
     description: Mapped[str | None] = mapped_column(Text)
     sla_response_hours: Mapped[float | None] = mapped_column(Float, comment="覆盖 SLA 策略，可空")

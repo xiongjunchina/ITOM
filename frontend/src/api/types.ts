@@ -836,6 +836,7 @@ export interface ServiceItem {
   catalog_id: string;
   catalog_name?: string | null;
   service_type?: string | null;
+  scope_type?: string | null;
   owner?: string | null;
   owner_name?: string | null;
   description?: string | null;

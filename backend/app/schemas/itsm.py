@@ -29,6 +29,7 @@ class ServiceItemCreate(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     catalog_id: str
     service_type: str | None = None
+    scope_type: str | None = None
     owner: str | None = None
     description: str | None = None
     sla_response_hours: float | None = None
@@ -48,6 +49,7 @@ class ServiceItemUpdate(BaseModel):
     name: str | None = None
     catalog_id: str | None = None
     service_type: str | None = None
+    scope_type: str | None = None
     owner: str | None = None
     description: str | None = None
     sla_response_hours: float | None = None
