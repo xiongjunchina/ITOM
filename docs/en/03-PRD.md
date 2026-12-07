@@ -123,7 +123,7 @@ The state transitions of each record type are driven by state-machine configurat
 
 ### 3.4 Page Inventory
 
-Login, Overview, Profile Center (account/security/preferences/activity), Service Request / Incident Management / Change Management (three entry points into the same ticket domain by type; shared detail page), Service Catalog, CMDB, Problem, Vendor, Contract, Knowledge Base, Project Management, Project Detail, Requirement List / Detail, Team Overview, Performance Scoring, Position & Headcount, Learning & Growth (with **Training Development** and **Learning Tasks** tabs), Activity Points, Team Culture, System Management, Platform Operations, Process Definition, Process Monitoring, and the Unified Report Center at the bottom of the sidebar (internal top-level order: Team → Platform Operations → Process).
+Login, Overview, Profile Center (account/security/preferences/activity), Service Request / Incident Management / Change Management (three entry points into the same ticket domain by type; shared detail page), Service Catalog (with platform service attributes), CMDB, Problem, Vendor, Contract, Knowledge Base, Project Management, Project Detail, Requirement Management (Overview, Process & Org Blueprint, Requirement Scoring, and DMC Review Workbench), Team Management (Overview, Performance Scoring, Position & Headcount, Learning & Growth, Activity Points, Team Culture), System Management, Process Center (Process Definition, Process Monitoring), and the Unified Report Center at the bottom of the sidebar (the standalone Platform Operations menu is streamlined and absorbed into mature Service Catalog and Requirement modules).
 
 ---
 

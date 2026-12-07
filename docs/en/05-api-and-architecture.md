@@ -556,6 +556,8 @@ Formal generation has a unique actor + Idempotency-Key and canonical request dig
 
 ### 4.9 Platform Product Operations Hub (P0 implemented; P1/P2 target contract)
 
+> **2026-12 Manifestation and Navigation Streamlining**: The standalone top-level "Platform Operations" sidebar menu has been removed from the frontend; `/platform/*` routes seamlessly redirect to mature modules (`/itsm/catalog`, `/requirements/overview`, `/team/overview`). Platform capabilities (shared services, 3-tier delivery types, DMC technical review) are presented directly inside mature modules and the new **Process & Org Blueprint (`/requirements/taxonomy`)**. Backend P0 endpoints remain for read-only and idempotent compatibility.
+
 ```text
 # Current P0 APIs
 GET/POST   /api/platform/services

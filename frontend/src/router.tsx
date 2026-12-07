@@ -44,9 +44,9 @@ import RequirementScoring from './pages/admin/RequirementScoring';
 import ProjectDetail from './pages/projects/ProjectDetail';
 import Requirements from './pages/requirements/Requirements';
 import RequirementDetail from './pages/requirements/RequirementDetail';
+import ProcessOrgTaxonomy from './pages/requirements/ProcessOrgTaxonomy';
 import UserManual from './pages/UserManual';
 import ReportCenter from './pages/reports/ReportCenter';
-import PlatformOperations from './pages/platform/PlatformOperations';
 import About from './pages/About';
 
 /** M19 首页落点：菜单序第一个有权限的页面（业务用户关掉总览后落到服务请求） */
@@ -90,14 +90,6 @@ function ReportGate() {
   return <ReportCenter />;
 }
 
-function PlatformGate({ pane }: { pane: 'services' | 'demands' | 'capacity' }) {
-  const user = useAuthStore((s) => s.user);
-  if (!user) return null;
-  const module = pane === 'capacity' ? 'platform_capacity' : 'platform_portfolio';
-  const allowed = user.permissions ? hasPermission(user, module, 'view') : !user.roles.every((role) => role === 'requester' || role === 'bdo');
-  if (!allowed) return <Navigate to={firstAccessiblePath(user)} replace />;
-  return <PlatformOperations pane={pane} />;
-}
 
 /** M17 旧地址兼容：/projects?tab=portfolios、/requirements?tab=tasks|scoring → 新二级菜单路径 */
 function LegacyProjectsRedirect() {
@@ -157,14 +149,16 @@ export const router = createBrowserRouter([
       // 需求管理（M5 交付）
       { path: 'requirements', element: <LegacyRequirementsRedirect /> },
       { path: 'requirements/overview', element: <Requirements /> },
+      { path: 'requirements/taxonomy', element: <ProcessOrgTaxonomy /> },
       { path: 'requirements/tasks', element: <Navigate to="/task-management/development?tab=requirement" replace /> },
       { path: 'requirements/scoring', element: <RequirementScoring /> },
       { path: 'requirements/:id', element: <RequirementDetail /> },
 
-      // 平台产品运营 P0：复用服务项和需求主记录，管理季度容量与承诺。
-      { path: 'platform/services', element: <PlatformGate pane="services" /> },
-      { path: 'platform/demands', element: <PlatformGate pane="demands" /> },
-      { path: 'platform/capacity', element: <PlatformGate pane="capacity" /> },
+      // 平台运营菜单吸收至成熟模块（服务目录/需求管理/团队管理），平滑重定向历史外链
+      { path: 'platform', element: <Navigate to="/requirements/overview" replace /> },
+      { path: 'platform/services', element: <Navigate to="/itsm/catalog" replace /> },
+      { path: 'platform/demands', element: <Navigate to="/requirements/overview" replace /> },
+      { path: 'platform/capacity', element: <Navigate to="/team/overview" replace /> },
 
       // 任务管理（M82）：开发任务分为需求开发/Bug 修复/项目开发，委派任务覆盖轻量化 IT 工作。
       { path: 'task-management/development', element: <DevelopmentTasksPage /> },

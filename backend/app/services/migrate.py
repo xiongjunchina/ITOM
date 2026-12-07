@@ -127,9 +127,6 @@ ENSURE_COLUMNS = {
         ("epa_revision_id", "VARCHAR(64)"),
         ("epa_diagram_url", "VARCHAR(255)"),
     ],
-    "user_group": [
-        ("group_type", "VARCHAR(32) NOT NULL DEFAULT 'team'"),
-    ],
     "project": [
         ("created_by", "VARCHAR(26)"),
         ("background", "TEXT"),
@@ -180,6 +177,7 @@ ENSURE_COLUMNS = {
         ("public_base_url", "VARCHAR(300)"),
     ],
     "user_group": [
+        ("group_type", "VARCHAR(32) NOT NULL DEFAULT 'team'"),
         ("roles", "JSONB NOT NULL DEFAULT '[]'::jsonb"),
         ("owner_id", "VARCHAR(26)"),
     ],

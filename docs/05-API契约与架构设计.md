@@ -558,6 +558,8 @@ GET/PATCH /api/admin/org-settings             # 统一时区/周起始/月历/�
 
 ### 4.9 平台产品运营中枢（P0 已实现；P1/P2 为目标契约）
 
+> **2026-12 显性化与菜单精简**：前端移除独立的【平台运营】顶层侧边栏菜单，`/platform/*` 路由平滑重定向至成熟模块（`/itsm/catalog`、`/requirements/overview`、`/team/overview`）；平台属性（如共用服务、3-Tier交付分型、DMC技术预审）直接由成熟模块与【流程与组织大盘 (`/requirements/taxonomy`)】呈现。后端保持 P0 接口只读/幂等兼容。
+
 ```text
 # P0 当前 API
 GET/POST   /api/platform/services

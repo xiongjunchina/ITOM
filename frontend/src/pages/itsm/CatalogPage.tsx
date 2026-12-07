@@ -751,7 +751,17 @@ export default function CatalogPage() {
         </Space>
       ),
     },
-    { title: t('itsm.f.type'), dataIndex: 'service_type', width: 110, render: (v) => v || '-' },
+    {
+      title: t('itsm.f.type'),
+      dataIndex: 'service_type',
+      width: 120,
+      render: (v: string | undefined) =>
+        v ? (
+          <Tag color={v.includes('平台') ? 'purple' : 'blue'}>{v}</Tag>
+        ) : (
+          '-'
+        ),
+    },
     { title: t('itsm.f.owner'), dataIndex: 'owner_name', width: 100, render: (v) => v || '-' },
     {
       title: t('itsm.catalog.slaCol'),

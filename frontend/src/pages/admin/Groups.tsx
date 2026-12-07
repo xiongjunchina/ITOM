@@ -23,9 +23,22 @@ import { useEnums } from '../../i18n/enums';
 interface GroupForm {
   code: string;
   name: string;
+  group_type?: string;
   description?: string;
   owner_id?: string | null;
   roles?: string[];
+}
+
+const GROUP_TYPE_OPTIONS = [
+  { value: 'team', label: '常规专业组 (team)' },
+  { value: 'fde_group', label: '业务BG驻场组 (fde_group)' },
+  { value: 'platform_group', label: 'IT能力平台组 (platform_group)' },
+];
+
+function GroupTypeTag({ value }: { value?: string | null }) {
+  if (value === 'fde_group' || value === 'fde') return <Tag color="green">业务BG驻场组</Tag>;
+  if (value === 'platform_group' || value === 'platform') return <Tag color="purple">IT能力平台组</Tag>;
+  return <Tag color="blue">常规专业组</Tag>;
 }
 
 export default function Groups() {
@@ -100,6 +113,7 @@ export default function Groups() {
   const openCreate = () => {
     setEditing(null);
     form.resetFields();
+    form.setFieldsValue({ group_type: 'team' });
     setModalOpen(true);
   };
 
@@ -108,6 +122,7 @@ export default function Groups() {
     form.setFieldsValue({
       code: record.code,
       name: record.name,
+      group_type: record.group_type || 'team',
       description: record.description ?? undefined,
       owner_id: record.owner_id ?? undefined,
       roles: record.roles ?? [],
@@ -122,6 +137,7 @@ export default function Groups() {
       if (editing) {
         await api.patch(`/admin/groups/${editing.id}`, {
           name: values.name,
+          group_type: values.group_type || 'team',
           description: values.description ?? null,
           owner_id: values.owner_id ?? null,
           roles: values.roles ?? [],
@@ -131,6 +147,7 @@ export default function Groups() {
         await api.post('/admin/groups', {
           code: values.code,
           name: values.name,
+          group_type: values.group_type || 'team',
           description: values.description ?? null,
           owner_id: values.owner_id ?? null,
           roles: values.roles ?? [],
@@ -181,6 +198,12 @@ export default function Groups() {
   const columns: ColumnsType<UserGroup> = [
     { title: t('admin.common.codeShort'), dataIndex: 'code', width: 140 },
     { title: t('admin.common.name'), dataIndex: 'name', width: 160 },
+    {
+      title: '组织组类型',
+      dataIndex: 'group_type',
+      width: 140,
+      render: (v: string | null | undefined) => <GroupTypeTag value={v} />,
+    },
     {
       title: t('admin.groups.owner'),
       dataIndex: 'owner_name',
@@ -296,6 +319,13 @@ export default function Groups() {
             rules={[{ required: true, message: t('admin.groups.nameRequired') }]}
           >
             <Input maxLength={50} />
+          </Form.Item>
+          <Form.Item
+            name="group_type"
+            label="组织组类型"
+            rules={[{ required: true, message: '请选择组织组类型' }]}
+          >
+            <Select options={GROUP_TYPE_OPTIONS} placeholder="请选择组织组类型" />
           </Form.Item>
           <Form.Item name="owner_id" label={t('admin.groups.ownerLabel')}>
             <Select

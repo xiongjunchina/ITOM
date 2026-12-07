@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Checkbox,
@@ -14,11 +15,13 @@ import {
   Modal,
   Popconfirm,
   Progress,
+  Radio,
   Segmented,
   Select,
   Space,
   Spin,
   Switch,
+  Tabs,
   Tag,
   Typography,
   Upload,
@@ -28,11 +31,14 @@ import type { ColumnsType } from 'antd/es/table';
 import Table from '../../components/SortableTable';
 import {
   AppstoreOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
   DownloadOutlined,
   ImportOutlined,
   PaperClipOutlined,
   PlusOutlined,
   ReloadOutlined,
+  SafetyCertificateOutlined,
   TableOutlined,
 } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
@@ -52,7 +58,7 @@ import type {
   RequirementStatus,
 } from '../../api/types';
 import { MOSCOW_KEYS, REQ_DECISIONS, REQ_STATUS, REQ_TYPES } from '../../api/types';
-import { DecisionTag, MoscowTag, QuadrantTag, ReqStatusBadge, RouteTag } from './shared';
+import { DecisionTag, MoscowTag, QuadrantTag, ReqStatusBadge, RouteTag, fmtDt } from './shared';
 import RequirementImportModal from './RequirementImportModal';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
 import BatchDeleteToolbar from '../../components/BatchDeleteToolbar';
@@ -153,6 +159,10 @@ function BoardCard({ row, onClick }: { row: RequirementRow; onClick: () => void 
         {row.title}
       </Typography.Paragraph>
       <Space size={4} wrap>
+        <DeliveryTierTag value={row.delivery_tier} />
+        {row.dmc_review_status && row.dmc_review_status !== 'waived' && (
+          <DmcStatusTag value={row.dmc_review_status} />
+        )}
         <MoscowTag value={row.moscow} empty={null} />
         <QuadrantTag value={row.quadrant} empty={null} />
         <RouteTag value={row.route} empty={null} />
@@ -217,6 +227,34 @@ export default function Requirements() {
   const [decision, setDecision] = useState<string | undefined>(); // 仅表格视图
   const [mineOnly, setMineOnly] = useState(false);
   const [domains, setDomains] = useState<BusinessDomain[]>([]);
+
+  // DMC 预审工作台状态
+  const tabParam = searchParams.get('tab');
+  const [activeMainTab, setActiveMainTab] = useState<'overview' | 'dmc'>(tabParam === 'dmc' ? 'dmc' : 'overview');
+  const [pendingDmcCount, setPendingDmcCount] = useState(0);
+  const [dmcItems, setDmcItems] = useState<RequirementRow[]>([]);
+  const [dmcTotal, setDmcTotal] = useState(0);
+  const [dmcPage, setDmcPage] = useState(1);
+  const [dmcPageSize, setDmcPageSize] = useState(20);
+  const [dmcLoading, setDmcLoading] = useState(false);
+  const [dmcStatusFilter, setDmcStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
+  const [dmcSearchQ, setDmcSearchQ] = useState('');
+
+  // DMC 预审 Modal 状态
+  const [dmcModalOpen, setDmcModalOpen] = useState(false);
+  const [dmcReviewingItem, setDmcReviewingItem] = useState<RequirementRow | null>(null);
+  const [dmcDecision, setDmcDecision] = useState<'approved' | 'rejected'>('approved');
+  const [dmcNote, setDmcNote] = useState('');
+  const [dmcSubmitting, setDmcSubmitting] = useState(false);
+
+  const isDmcAuthorized = useMemo(() => {
+    if (!user) return false;
+    const dmcRoles = ['admin', 'cio', 'pmo', 'dmc_reviewer'];
+    return (
+      user.roles.some((r) => dmcRoles.includes(r)) ||
+      hasPermission(user, 'requirements', 'edit')
+    );
+  }, [user]);
 
   // 登记需求 / 导入
   const [createOpen, setCreateOpen] = useState(false);
@@ -909,6 +947,318 @@ export default function Requirements() {
     </>
   );
 
-  // M17：任务跟踪/评分规则已拆为左侧导航二级菜单独立页，本页只承载需求总览
-  return <Card title={t('req.tab.overview')}><DocumentTypeHint documentType="requirement" />{overviewTab}</Card>;
+  const loadDmc = useCallback(async () => {
+    setDmcLoading(true);
+    try {
+      const res = await api.getList<RequirementRow>('/requirements', {
+        q: dmcSearchQ || undefined,
+        dmc_review_status: dmcStatusFilter === 'all' ? undefined : dmcStatusFilter,
+        page: dmcPage,
+        page_size: dmcPageSize,
+      });
+      setDmcItems(res.items);
+      setDmcTotal(res.total);
+      if (dmcStatusFilter === 'pending') {
+        setPendingDmcCount(res.total);
+      }
+    } catch {
+      // 已统一提示
+    } finally {
+      setDmcLoading(false);
+    }
+  }, [dmcSearchQ, dmcStatusFilter, dmcPage, dmcPageSize]);
+
+  useEffect(() => {
+    api
+      .getList<RequirementRow>('/requirements', { dmc_review_status: 'pending', page: 1, page_size: 1 })
+      .then((res) => setPendingDmcCount(res.total))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (activeMainTab === 'dmc') {
+      void loadDmc();
+    }
+  }, [activeMainTab, loadDmc]);
+
+  const openDmcReviewModal = (row: RequirementRow, initialDecision: 'approved' | 'rejected') => {
+    setDmcReviewingItem(row);
+    setDmcDecision(initialDecision);
+    setDmcNote(row.dmc_review_note || '');
+    setDmcModalOpen(true);
+  };
+
+  const submitDmcReview = async () => {
+    if (!dmcReviewingItem) return;
+    setDmcSubmitting(true);
+    try {
+      await api.post(`/requirements/${dmcReviewingItem.id}/dmc-review`, {
+        decision: dmcDecision,
+        note: dmcNote || undefined,
+      });
+      message.success(`DMC 预审决议已提交：${dmcDecision === 'approved' ? '已通过' : '已驳回'}`);
+      setDmcModalOpen(false);
+      setDmcReviewingItem(null);
+      void loadDmc();
+      void load();
+      api
+        .getList<RequirementRow>('/requirements', { dmc_review_status: 'pending', page: 1, page_size: 1 })
+        .then((res) => setPendingDmcCount(res.total))
+        .catch(() => undefined);
+    } catch {
+      // 已统一提示
+    } finally {
+      setDmcSubmitting(false);
+    }
+  };
+
+  const dmcColumns: ColumnsType<RequirementRow> = [
+    {
+      title: t('req.col.code'),
+      dataIndex: 'requirement_code',
+      width: 140,
+      render: (v: string, r) => (
+        <Space size={4}>
+          <Link to={`/requirements/${r.id}`}>{v}</Link>
+          {r.is_example && <ExampleTag />}
+        </Space>
+      ),
+    },
+    { title: t('req.col.title'), dataIndex: 'title', width: 240, ellipsis: true },
+    {
+      title: '交付分型',
+      dataIndex: 'delivery_tier',
+      width: 110,
+      render: (v: string | null) => <DeliveryTierTag value={v} />,
+    },
+    {
+      title: '架构升级/敏感触发项',
+      width: 240,
+      render: (_, r) => (
+        <Space size={4} wrap>
+          {r.is_erp_finance && <Tag color="red">ERP/财务核心</Tag>}
+          {r.is_master_data && <Tag color="volcano">生产主数据</Tag>}
+          {r.is_pii_data && <Tag color="magenta">个人隐私PII</Tag>}
+          {r.is_agent_credential && <Tag color="gold">Agent/高权凭证</Tag>}
+          {!r.is_erp_finance && !r.is_master_data && !r.is_pii_data && !r.is_agent_credential && (
+            <Tag>管控池需求</Tag>
+          )}
+        </Space>
+      ),
+    },
+    { title: t('req.col.domain'), dataIndex: 'business_domain_name', width: 120, ellipsis: true, render: (v) => v || '-' },
+    { title: t('req.requester'), dataIndex: 'requester_name', width: 100, render: (v) => v || '-' },
+    {
+      title: 'DMC预审状态',
+      dataIndex: 'dmc_review_status',
+      width: 110,
+      render: (v: string | null) => <DmcStatusTag value={v} />,
+    },
+    {
+      title: '预审记录与结论',
+      width: 220,
+      ellipsis: true,
+      render: (_, r) =>
+        r.dmc_review_note ? (
+          <div>
+            <div>{r.dmc_review_note}</div>
+            <div style={{ fontSize: 11, color: 'rgba(0,0,0,0.45)' }}>
+              {r.dmc_reviewed_at ? fmtDt(r.dmc_reviewed_at) : ''}
+            </div>
+          </div>
+        ) : (
+          <span style={{ color: 'rgba(0,0,0,0.25)' }}>待录入预审结论</span>
+        ),
+    },
+    {
+      title: t('common.actions'),
+      width: 140,
+      fixed: 'right',
+      render: (_, r) =>
+        isDmcAuthorized ? (
+          <Space size={8}>
+            <Button
+              type="link"
+              size="small"
+              icon={<CheckCircleOutlined />}
+              style={{ color: '#52c41a', padding: 0 }}
+              onClick={() => openDmcReviewModal(r, 'approved')}
+            >
+              通过
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              danger
+              icon={<CloseCircleOutlined />}
+              style={{ padding: 0 }}
+              onClick={() => openDmcReviewModal(r, 'rejected')}
+            >
+              驳回
+            </Button>
+          </Space>
+        ) : (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>无权限</Typography.Text>
+        ),
+    },
+  ];
+
+  const dmcTab = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <Alert
+        type="warning"
+        showIcon
+        message="数字化管理委员会 (DMC) 技术预审门禁工作台"
+        description="凡勾选 ERP/财务核心系统、生产主数据、个人敏感信息(PII) 或 Agent高权凭证的需求，必须由 DMC 预审员、CIO、PMO 或系统管理员在方案评估前完成预审，未通过前禁止转开发实现或转项目推进。"
+      />
+
+      <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
+        <Space wrap>
+          <Radio.Group
+            value={dmcStatusFilter}
+            onChange={(e) => {
+              setDmcPage(1);
+              setDmcStatusFilter(e.target.value);
+            }}
+            buttonStyle="solid"
+          >
+            <Radio.Button value="pending">
+              待预审 {pendingDmcCount > 0 && <Badge count={pendingDmcCount} style={{ marginLeft: 4 }} />}
+            </Radio.Button>
+            <Radio.Button value="approved">预审已通过</Radio.Button>
+            <Radio.Button value="rejected">预审已驳回</Radio.Button>
+            <Radio.Button value="all">全部管控需求</Radio.Button>
+          </Radio.Group>
+          <Input.Search
+            placeholder="搜索预审需求编号/标题"
+            allowClear
+            style={{ width: 220 }}
+            onSearch={(v) => {
+              setDmcPage(1);
+              setDmcSearchQ(v);
+            }}
+          />
+          <Button icon={<ReloadOutlined />} onClick={() => void loadDmc()}>
+            {t('common.refresh')}
+          </Button>
+        </Space>
+      </Space>
+
+      <Table<RequirementRow>
+        rowKey="id"
+        loading={dmcLoading}
+        columns={dmcColumns}
+        dataSource={dmcItems}
+        scroll={{ x: 'max-content' }}
+        pagination={{
+          current: dmcPage,
+          pageSize: dmcPageSize,
+          total: dmcTotal,
+          showSizeChanger: true,
+          showTotal: (n) => `共 ${n} 条管控需求`,
+          onChange: (p, ps) => {
+            setDmcPage(p);
+            setDmcPageSize(ps);
+          },
+        }}
+        tableKey="requirements.dmc"
+      />
+    </div>
+  );
+
+  const dmcModal = (
+    <Modal
+      title={`DMC 技术预审决议 - ${dmcReviewingItem?.requirement_code || ''}`}
+      open={dmcModalOpen}
+      onOk={() => void submitDmcReview()}
+      confirmLoading={dmcSubmitting}
+      onCancel={() => {
+        setDmcModalOpen(false);
+        setDmcReviewingItem(null);
+      }}
+      destroyOnClose
+    >
+      {dmcReviewingItem && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <Typography.Text strong style={{ fontSize: 14 }}>{dmcReviewingItem.title}</Typography.Text>
+            <div style={{ marginTop: 4 }}>
+              <Space size={4}>
+                <DeliveryTierTag value={dmcReviewingItem.delivery_tier} />
+                {dmcReviewingItem.business_domain_name && <Tag>{dmcReviewingItem.business_domain_name}</Tag>}
+              </Space>
+            </div>
+          </div>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>预审决议</Typography.Text>
+            <Radio.Group
+              value={dmcDecision}
+              onChange={(e) => setDmcDecision(e.target.value)}
+              buttonStyle="solid"
+            >
+              <Radio.Button value="approved" style={{ color: dmcDecision === 'approved' ? '#fff' : '#52c41a' }}>
+                <CheckCircleOutlined /> 批准通过
+              </Radio.Button>
+              <Radio.Button value="rejected" style={{ color: dmcDecision === 'rejected' ? '#fff' : '#ff4d4f' }}>
+                <CloseCircleOutlined /> 驳回需求
+              </Radio.Button>
+            </Radio.Group>
+          </div>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>
+              预审意见说明 (建议记录核心系统/主数据/PII等架构影响与治理意见)
+            </Typography.Text>
+            <Input.TextArea
+              rows={4}
+              maxLength={1000}
+              placeholder="请输入预审结论说明，如：已核对ERP科目与主数据一致性，批准进入下一阶段。"
+              value={dmcNote}
+              onChange={(e) => setDmcNote(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+
+  return (
+    <Card>
+      <DocumentTypeHint documentType="requirement" />
+      <Tabs
+        activeKey={activeMainTab}
+        onChange={(k) => {
+          const next = k as 'overview' | 'dmc';
+          setActiveMainTab(next);
+          const newParams = new URLSearchParams(searchParams);
+          if (next === 'dmc') newParams.set('tab', 'dmc');
+          else newParams.delete('tab');
+          navigate(`?${newParams.toString()}`, { replace: true });
+        }}
+        items={[
+          {
+            key: 'overview',
+            label: (
+              <Space>
+                <AppstoreOutlined />
+                <span>{t('req.tab.overview')}</span>
+              </Space>
+            ),
+            children: overviewTab,
+          },
+          {
+            key: 'dmc',
+            label: (
+              <Space>
+                <SafetyCertificateOutlined />
+                <span>DMC 技术预审工作台</span>
+                {pendingDmcCount > 0 && <Badge count={pendingDmcCount} style={{ backgroundColor: '#fa8c16' }} />}
+              </Space>
+            ),
+            children: dmcTab,
+          },
+        ]}
+      />
+      {dmcModal}
+    </Card>
+  );
 }
