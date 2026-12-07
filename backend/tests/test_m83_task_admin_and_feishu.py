@@ -34,8 +34,9 @@ def test_bug_reference_comes_from_cmdb_and_dashboard_exposes_tasks(client, admin
 def test_process_definition_order_matches_left_menu(client, admin_headers):
     rows = client.get("/api/admin/process-definitions", headers=admin_headers).json()["data"]
     position = {code: index for index, code in enumerate(row["code"] for row in rows)}
-    assert [position[code] for code in ["sr_flow", "change_flow", "incident_flow", "problem_flow", "project_flow", "requirement_flow", "bug_flow"]] == sorted(
-        position[code] for code in ["sr_flow", "change_flow", "incident_flow", "problem_flow", "project_flow", "requirement_flow", "bug_flow"]
+    available = [c for c in ["sr_flow", "change_flow", "incident_flow", "problem_flow", "requirement_flow", "bug_flow"] if c in position]
+    assert [position[code] for code in available] == sorted(
+        position[code] for code in available
     )
 
 

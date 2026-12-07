@@ -259,6 +259,7 @@ code [C], name, owner FK, year, description, status.
 | Derived [C] | project_code, status, actual_start, actual_end, progress_pct (WBS-weighted), health_status (green/yellow/red, per PRD 6.1 rules), actual_cost_10k (rolled up from cost_entry) |
 
 > progress_pct / health_status / actual_cost_10k are **redundant computed columns**: on task/cost/milestone changes, the service layer recomputes and writes them back synchronously (to guarantee list-filtering performance); they are not user-maintained.
+> Project management is positioned for IT internal collaboration and deliverable tracking; it is decoupled from the BPM workflow engine and no longer starts process instances on creation (legacy `process_instance_id` is read-only compatible). Project lifecycles operate via state machine transitions with WBS, Gantt, and phase deliverables.
 
 ### 3.3 wbs_task — WBS task
 
@@ -356,7 +357,7 @@ Unique non-null `task_code` (`PT-YYYYMM-NNNN`), required `project_id` FK, option
 
 ### 5.1 process_definition — process definition [cfg]
 
-code, name, entity_type, trigger_condition JSONB, version, active, description. The Aily + MCP target lets `service_item.process_definition_id` select a published process explicitly; unbound items fall back to entity type plus trigger condition.
+code, name, entity_type, trigger_condition JSONB, version, active, description. Initial seeds contain 6 definitions (service request, change, incident, problem, requirement, bug; project flow is decoupled and its standalone definition removed). The Aily + MCP target lets `service_item.process_definition_id` select a published process explicitly; unbound items fall back to entity type plus trigger condition.
 
 ### 5.2 process_step — process step [cfg]
 

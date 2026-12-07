@@ -1,7 +1,7 @@
 """M2 种子：工单两套状态机、SLA 策略、流程定义、示例目录/服务项。幂等。"""
 from sqlalchemy.orm import Session
 
-from app.core.rbac import CIO, IS_MGR, IT_BM, IT_BP, IT_DEV, IT_OPS, IT_PDM, IT_PM, IT_TM, IT_PMO, IT_PDM_LEADER, IT_DEV_LEADER, IT_OP_LEADER
+from app.core.rbac import CIO, IS_MGR, IT_BM, IT_BP, IT_DEV, IT_OPS, IT_PDM, IT_PM, IT_TM, IT_PMO, IT_PDM_LEADER, IT_DEV_LEADER, IT_OP_LEADER, FDE_BP
 from app.models import (
     ProcessDefinition,
     ProcessStep,
@@ -240,25 +240,18 @@ PROCESS_DEFS = [
         ],
     },
     {
-        "code": "project_flow", "name": "项目关键节点流程", "entity_type": "project",
-        "trigger": None,
-        "steps": [
-            ("立项启动", IT_PM, "L3", 72, [CIO, IT_BM], None, "approval"),
-            ("执行监控", IT_PM, "L3", None, []),
-            ("收尾复盘", IT_PMO, "L2", 72, [CIO, IT_TM], None, "approval"),
-        ],
-    },
-    {
-        # M16 重构：登记即进评审（评审任务动态指派业务域 owner）→ 方案评估（产品 leader
-        # 主责/开发 leader 知会，评分规则页可配）→ 实现交付（二开任务清单 或 转项目跟踪）→ 验收闭环
+        # 重构：以业务提报人 + 贴身 FDE BP + 研发团队为核心的敏捷协同交付流
+        # 移除高管串行审批，节点聚焦于「对齐受理 → 敏捷排期 → 业务验收」
         "code": "requirement_flow", "name": "需求交付流程", "entity_type": "requirement",
         "trigger": None,
         "steps": [
-            ("需求评审（业务域负责人）", IT_BM, "L3", 48, [IT_PDM], None, "approval"),
-            ("方案评估与路径判定", IT_PDM_LEADER, "L3", 72, [IT_DEV_LEADER], None, "approval"),
-            ("实现交付（转开发实现 / 转项目管理）", IT_DEV_LEADER, "L3", None, [],
-             "两种路径由方案评估判定并自动指派：转开发实现→开发负责人（任务清单排期交付）；转项目管理→项目经理（项目立项交付，验收关闭后回传）"),
-            ("验收与闭环", IT_BM, "L3", 48, [], None, "approval"),
+            ("需求评审（FDE业务对齐）", FDE_BP, "L3", 48, [],
+             "由业务提报人与派驻 FDE BP 面对面对齐诉求、范围与验收标准，无需高管审批，确认后直接进入方案排期"),
+            ("方案评估与路径判定", FDE_BP, "L3", 72, [IT_DEV_LEADER],
+             "双轨路径判定：单需求拆解任务清单敏捷开发；重大事项直接关联已批准立项的项目"),
+            ("实现交付（敏捷任务 / 关联项目）", IT_DEV_LEADER, "L3", None, [],
+             "开发团队在需求下拆解任务清单敏捷排期交付，或通过关联项目进行跨团队协同交付"),
+            ("验收与闭环", None, "L3", 48, [], "功能上线或关联项目结项后，由业务提报人/关键用户在系统进行 UAT 验收确认与打分", "approval"),
         ],
     },
 ]

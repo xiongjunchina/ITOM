@@ -440,7 +440,7 @@ def _create_project(db: Session, data: dict, actor: AuthUser) -> Project:
     )
     db.add(project)
     db.flush()
-    process_engine.start_instance(db, "project", project.id, {}, preferred_assignee=project.pm)
+    # 项目管理由宏观状态机与成果物存档驱动，不强制启动 BPM 流程实例
     audit(db, "project", project.id, "create", actor, {"code": project.project_code, "name": project.name})
     publish(db, "project.created", "project", project.id, {"code": project.project_code})
     if project.pm and project.pm != actor.person_id:

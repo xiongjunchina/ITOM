@@ -348,14 +348,10 @@ def test_delete_process_definition_guards(client, admin_headers):
     codes = [x["code"] for x in client.get("/api/admin/process-definitions", headers=admin_headers).json()["data"]]
     assert "tmp_del_flow" not in codes
 
-    # 产生过实例的流程 → 拒绝删除（建一个项目触发 project_flow 实例）
-    m = client.post("/api/members", json={"name": "流程删除验证PM"}, headers=admin_headers).json()["data"]
-    client.post("/api/projects", json={
-        "name": "M15流程删除验证项目", "pm": m["id"],
-        "planned_start": "2026-07-01", "planned_end": "2026-08-31",
-    }, headers=admin_headers)
+    # 产生过实例的流程 → 拒绝删除（建一个问题触发 problem_flow 实例）
+    client.post("/api/problems", json={"title": "M15流程删除验证问题", "description": "测试", "priority": "P3"}, headers=admin_headers)
     flows = client.get("/api/admin/process-definitions", headers=admin_headers).json()["data"]
-    used = next(f for f in flows if f["entity_type"] == "project" and f["instance_count"] > 0)
+    used = next(f for f in flows if f["code"] == "problem_flow")
     client.patch(f"/api/admin/process-definitions/{used['id']}", json={"active": False}, headers=admin_headers)
     resp = client.delete(f"/api/admin/process-definitions/{used['id']}", headers=admin_headers)
     assert resp.json()["error"]["code"] == "PROCESS_IN_USE"

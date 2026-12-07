@@ -44,7 +44,8 @@ def test_project_create_and_flow(client, ctx):
     assert p["project_code"].startswith("PJ-") and p["status"] == "planning"
 
     detail = client.get(f"/api/projects/{p['id']}", headers=ctx["pm"]).json()["data"]
-    assert detail["process"]["definition_name"] == "项目关键节点流程"
+    # 项目解耦 BPM 流程引擎：无强制流程定义绑定，由宏观状态机驱动
+    assert detail.get("process") is None or not (detail.get("process") or {}).get("steps")
     assert detail["can_edit"] is True
 
     # it_dev 无 projects.create

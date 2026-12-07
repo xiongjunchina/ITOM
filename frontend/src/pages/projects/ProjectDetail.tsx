@@ -43,18 +43,12 @@ import {
 import dayjs, { Dayjs } from 'dayjs';
 import { api } from '../../api/client';
 import { useGoBack } from '../../utils/nav';
-import { useProcessTaskView } from '../../utils/processTaskView';
 import { useT } from '../../i18n';
 import { useEnums } from '../../i18n/enums';
 import { ExampleAlert } from '../../components/ExampleTag';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
 import RecordRelationsPanel from '../../components/RecordRelationsPanel';
 import { useAuthStore } from '../../stores/auth';
-import { useRoleOptions } from '../../utils/roleOptions';
-import FlowDiagram from '../../components/FlowDiagram';
-import type { FlowDiagramStep } from '../../components/FlowDiagram';
-import CompleteStepModal from '../../components/CompleteStepModal';
-import ProcessActionButtons from '../../components/ProcessActionButtons';
 import StickyTable from '../../components/StickyTable';
 import BatchDeleteToolbar from '../../components/BatchDeleteToolbar';
 import GanttChart from '../../components/GanttChart';
@@ -280,7 +274,6 @@ export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const goBack = useGoBack();
   const user = useAuthStore((s) => s.user);
-  const { roleLabel } = useRoleOptions();
 
   const [detail, setDetail] = useState<ProjectDetailData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -396,7 +389,6 @@ export default function ProjectDetail() {
       loadAttachments(),
     ]).finally(() => setLoading(false));
   }, [loadDetail, loadWbs, loadMilestones, loadMilestoneTracking, loadRisks, loadCosts, loadInvestment, loadAttachments]);
-  useProcessTaskView(detail?.process, user, loadDetail);
 
   useEffect(() => {
     api
@@ -410,9 +402,7 @@ export default function ProjectDetail() {
   const isExample = detail?.is_example === true;
   const isAdmin = !!user?.permissions?.['*'];
   const canDeleteExamples = isExample && isAdmin;
-  const [completingStep, setCompletingStep] = useState<FlowDiagramStep | null>(null);
   const isFinal = detail?.status === 'closed' || detail?.status === 'cancelled';
-  const currentProcessStep = detail?.process?.steps?.find((s) => s.seq === detail.process?.current_step_seq);
   const memberOptions = useMemo(
     () =>
       members.map((m) => ({
@@ -2014,31 +2004,9 @@ export default function ProjectDetail() {
               ))}
             </Space>
           )}
-          <ProcessActionButtons
-            step={currentProcessStep}
-            disabled={isExample}
-            onDone={() => void loadDetail()}
-          />
         </Space>
       </Card>
 
-      {/* 流程示意 */}
-      {detail.process && detail.process.steps?.length > 0 && (
-        <Card title={t('proj.flowTitle', { name: detail.process.definition_name })} size="small">
-          <FlowDiagram
-            steps={detail.process.steps}
-            roleLabel={roleLabel}
-            currentSeq={detail.process.current_step_seq}
-            // M18：能否完成由 FlowDiagram 按任务处理人判定（与后端 _require_task_operator 一致）
-            onCompleteStep={!isExample ? setCompletingStep : undefined}
-          />
-        </Card>
-      )}
-      <CompleteStepModal
-        step={completingStep}
-        onClose={() => setCompletingStep(null)}
-        onDone={() => void loadDetail()}
-      />
       <ReasonModal
         open={!!reasonTr}
         opLabel={reasonTr?.to_name ?? ''}

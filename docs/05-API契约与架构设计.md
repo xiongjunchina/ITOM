@@ -457,7 +457,7 @@ POST /api/process-tasks/{id}/view       # 当前处理人首次打开详情时�
 
 流程详情契约：详情中的 `process.current_step_seq/current_step_code/current_step_name` 由最新待处理 `ProcessTask` 直接计算，并返回每个步骤最新的非删除任务。业务单据阶段是向前兼容投影；评分接口在流程进入实现/验收后返回 `EVAL_STAGE_CLOSED`，不得通过旧状态或历史评分绕过流程。
 
-流程定义列表的稳定展示顺序为：ITSM（服务请求）→ ITSM（变更）→ ITSM（事件）→ ITSM（问题）→ 项目 → 需求 → Bug 管理；后端按触发实体归一排序，前端分组与左侧菜单保持一致，不能依赖数据库返回顺序。
+流程定义列表的稳定展示顺序为：ITSM（服务请求）→ ITSM（变更）→ ITSM（事件）→ ITSM（问题）→ 需求 → Bug 管理（项目管理已全面采用实体生命周期状态机 + WBS/甘特图 + 阶段交付物管理，不再生成独立流程定义与任务流转）；后端按触发实体归一排序，前端分组与左侧菜单保持一致，不能依赖数据库返回顺序。
 
 流程单据的 `GET` 详情与清单行均返回 `can_edit`、`can_delete`、`workflow_edit_mode` 和 `workflow_edit_locked_reason`，但这些仅用于界面呈现；`PATCH/DELETE` 必须重新执行领域级流程授权。当前节点处理人以 `POST /api/process-tasks/{id}/view`、完成、同意或驳回形成首次查阅事实；清单/通知读取不调用该接口。管理员仅查看详情不会写查阅事实；管理员改派任务只改变 `assignee`，也不写查阅事实。若待办尚未被下游处理人查阅，首节点创建人可编辑/删除，后续节点的上一实际完成者只可编辑；回改请求若携带会改变路由的字段返回 `WORKFLOW_CORRECTION_FIELD_FORBIDDEN`，不满足窗口返回 `WORKFLOW_EDIT_LOCKED` 或 `WORKFLOW_DELETE_LOCKED`。新任务窗口默认启用，数据库升级前的待处理任务保持关闭，避免追溯扩大既有权限。
 
