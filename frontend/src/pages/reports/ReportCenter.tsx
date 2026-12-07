@@ -367,7 +367,6 @@ export default function ReportCenter() {
     { key: 'requirement', label: t('report.tab.requirement') },
     { key: 'operations', label: t('report.tab.operations') },
     { key: 'people', label: t('report.tab.people') },
-    { key: 'platform', label: t('report.tab.platform') },
     { key: 'library', label: t('report.tab.library') },
     { key: 'catalog', label: t('report.tab.catalog') },
   ];

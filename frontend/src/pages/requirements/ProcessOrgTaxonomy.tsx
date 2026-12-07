@@ -95,13 +95,16 @@ export default function ProcessOrgTaxonomy() {
   useEffect(() => {
     setLoading(true);
     api
-      .get<{ success: boolean; data: TaxonomyData }>('/requirements/taxonomy')
-      .then((res) => {
-        if (res && res.data) {
-          setData(res.data);
+      .get<TaxonomyData>('/requirements/taxonomy')
+      .then((res: any) => {
+        if (res) {
+          const payload = res.e2e_processes ? res : (res.data?.e2e_processes ? res.data : (res.data || res));
+          setData(payload);
         }
       })
-      .catch(() => undefined)
+      .catch((err) => {
+        console.error('Failed to load taxonomy:', err);
+      })
       .finally(() => setLoading(false));
   }, []);
 

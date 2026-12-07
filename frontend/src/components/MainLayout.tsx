@@ -19,12 +19,17 @@ import AssistantLauncher from './assistant/AssistantLauncher';
 const { Header, Sider, Content } = Layout;
 
 function toAntdItems(nodes: MenuNode[], lang: Lang): NonNullable<MenuProps['items']> {
-  return nodes.map((n) => ({
-    key: n.key,
-    label: translate(lang, 'menu.' + n.key),
-    icon: n.icon,
-    children: n.children ? toAntdItems(n.children, lang) : undefined,
-  }));
+  return nodes.map((n) => {
+    const rawKey = 'menu.' + n.key;
+    const trans = translate(lang, rawKey);
+    const label = trans && trans !== rawKey ? trans : (n.label || n.key);
+    return {
+      key: n.key,
+      label,
+      icon: n.icon,
+      children: n.children ? toAntdItems(n.children, lang) : undefined,
+    };
+  });
 }
 
 export default function MainLayout() {
@@ -93,7 +98,10 @@ export default function MainLayout() {
   const shellDark = themePreference === 'dark'
     || (themePreference === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   const currentTitleKey = crumbs[crumbs.length - 1];
-  const currentTitle = location.pathname === '/about' ? t('about.title') : currentTitleKey ? t('menu.' + currentTitleKey) : brandName;
+  const translatedTitle = currentTitleKey ? t('menu.' + currentTitleKey) : '';
+  const currentTitle = location.pathname === '/about'
+    ? t('about.title')
+    : (translatedTitle && translatedTitle !== 'menu.' + currentTitleKey ? translatedTitle : (currentTitleKey || brandName));
   const siderTheme = branding?.appearance.sidebar_theme === 'light' ? 'light' : 'dark';
 
   const userMenu: MenuProps = {
@@ -205,7 +213,12 @@ export default function MainLayout() {
             <Button className="app-collapse" type="text" aria-label={collapsed ? '展开导航' : '收起导航'} icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />} onClick={() => setCollapsed(!collapsed)} />
             <div className="app-page-identity">
               <Typography.Title level={4}>{currentTitle}</Typography.Title>
-              <Breadcrumb items={crumbs.map((key) => ({ title: t('menu.' + key) }))} />
+              <Breadcrumb
+                items={crumbs.map((key) => {
+                  const trans = t('menu.' + key);
+                  return { title: trans && trans !== 'menu.' + key ? trans : key };
+                })}
+              />
             </div>
           </Space>
           <Space size="middle">

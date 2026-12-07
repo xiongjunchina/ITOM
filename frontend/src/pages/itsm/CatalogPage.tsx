@@ -754,13 +754,25 @@ export default function CatalogPage() {
     {
       title: t('itsm.f.type'),
       dataIndex: 'service_type',
-      width: 120,
-      render: (v: string | undefined) =>
-        v ? (
-          <Tag color={v.includes('平台') ? 'purple' : 'blue'}>{v}</Tag>
-        ) : (
-          '-'
-        ),
+      width: 140,
+      filters: [
+        { text: '🌟 平台共用服务', value: '平台' },
+        { text: '🏢 业务专属服务', value: '业务' },
+        { text: '💻 标准 IT 服务', value: '标准' },
+      ],
+      onFilter: (value, record) => Boolean(record.service_type && record.service_type.includes(String(value))),
+      render: (v: string | undefined) => {
+        if (!v) return <Tag color="default">未设置</Tag>;
+        if (v.includes('平台')) {
+          return (
+            <Tag color="purple" style={{ fontWeight: 600, border: '1px solid #d3adf7' }}>
+              平台共用服务
+            </Tag>
+          );
+        }
+        if (v.includes('业务')) return <Tag color="cyan">业务专属服务</Tag>;
+        return <Tag color="blue">{v}</Tag>;
+      },
     },
     { title: t('itsm.f.owner'), dataIndex: 'owner_name', width: 100, render: (v) => v || '-' },
     {
@@ -1428,8 +1440,37 @@ export default function CatalogPage() {
               options={catalogs.map((c) => ({ value: c.id, label: c.name }))}
             />
           </Form.Item>
-          <Form.Item name="service_type" label={t('itsm.f.serviceType')}>
-            <Input maxLength={50} placeholder={t('itsm.catalog.serviceTypePlaceholder')} />
+          <Form.Item
+            name="service_type"
+            label={t('itsm.f.serviceType')}
+            extra="可选择「平台共用服务」进行标识与高亮沉淀，或选择常见服务分类"
+          >
+            <Select
+              allowClear
+              showSearch
+              placeholder="请选择或输入服务类型（如：平台共用服务 / 业务专属服务）"
+              options={[
+                {
+                  label: '平台与跨域属性',
+                  options: [
+                    { value: '平台共用服务', label: '🌟 平台共用服务 (Platform Shared Service)' },
+                    { value: '业务专属服务', label: '🏢 业务专属服务 (Business Dedicated Service)' },
+                    { value: '标准 IT 服务', label: '💻 标准 IT 服务 (Standard IT Service)' },
+                  ],
+                },
+                {
+                  label: '技术服务分类',
+                  options: [
+                    { value: '账号与权限', label: '🔑 账号与权限' },
+                    { value: '软硬件支持', label: '🖥️ 软硬件支持' },
+                    { value: '办公协同', label: '📊 办公协同' },
+                    { value: '网络与连接', label: '🌐 网络与连接' },
+                    { value: '数据与报表', label: '📈 数据与报表' },
+                    { value: '信息安全', label: '🛡️ 信息安全' },
+                  ],
+                },
+              ]}
+            />
           </Form.Item>
           <Form.Item name="owner" label={t('itsm.f.owner')}>
             <Select
