@@ -228,6 +228,7 @@ ENSURE_COLUMNS = {
         ("reporter", "VARCHAR(26)"),
     ],
     "service_item": [
+        ("scope_type", "VARCHAR(32) DEFAULT '标准 IT 服务'"),
         ("target_audience_mode", "VARCHAR(16) NOT NULL DEFAULT 'all'"),
         ("target_audience_refs", "JSONB NOT NULL DEFAULT '[]'::jsonb"),
         ("search_keywords", "JSONB NOT NULL DEFAULT '[]'::jsonb"),
