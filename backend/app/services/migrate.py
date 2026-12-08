@@ -536,7 +536,7 @@ def fix_process_node_types_m75(db: Session):
         "change_flow": ("风险评估", "变更审批"),
         "problem_flow": ("问题确认", "解决确认与关闭"),
         "project_flow": ("立项启动", "收尾复盘"),
-        "requirement_flow": ("需求评审（业务域负责人）", "方案评估与路径判定", "验收与闭环"),
+        "requirement_flow": ("需求评审（业务域负责人）", "需求评审（FDE业务对齐）", "方案评估与路径判定", "验收与闭环"),
     }
     changed = 0
     for code, names in approval_steps.items():
@@ -591,6 +591,104 @@ def fix_bug_flow_assignment_m83(db: Session):
     if changed:
         logger.info("M83：修正 %d 个 Bug 开发修复节点/任务的错误负责人指派", changed)
     db.commit()
+
+
+def align_requirement_flow_fde_m112(db: Session):
+    """M112：将需求交付流程 requirement_flow 节点对齐新的 FDE 业务协同运作模式。
+
+    保持步骤数量与行 id 不变（防止破坏已有历史任务的外键与引用），
+    就地更新 4 个步骤的名称、默认角色、知会人和描述；同时停用已解耦的旧 project_flow。
+    """
+    from app.models import ProcessDefinition, ProcessStep
+
+    # 1. 停用已解耦的项目管理旧流程定义（project_flow）
+    project_defs = (
+        db.query(ProcessDefinition)
+        .filter(
+            ProcessDefinition.code.like("project_flow%"),
+            ProcessDefinition.active.is_(True),
+            ProcessDefinition.is_deleted.is_(False),
+        )
+        .all()
+    )
+    for pd in project_defs:
+        pd.active = False
+
+    # 2. 对齐 requirement_flow 步骤
+    req_defs = (
+        db.query(ProcessDefinition)
+        .filter(
+            ProcessDefinition.code.like("requirement_flow%"),
+            ProcessDefinition.is_deleted.is_(False),
+        )
+        .all()
+    )
+
+    new_steps_config = {
+        1: {
+            "name": "需求评审（FDE业务对齐）",
+            "default_role": "fde_bp",
+            "node_type": "approval",
+            "sla_hours": 48.0,
+            "cc_roles": [],
+            "description": "由业务提报人与派驻 FDE BP 面对面对齐诉求、范围与验收标准，无需高管审批，确认后直接进入方案排期",
+        },
+        2: {
+            "name": "方案评估与路径判定",
+            "default_role": "fde_bp",
+            "node_type": "approval",
+            "sla_hours": 72.0,
+            "cc_roles": ["it_dev_leader"],
+            "description": "双轨路径判定：单需求拆解任务清单敏捷开发；重大事项直接关联已批准立项的项目",
+        },
+        3: {
+            "name": "实现交付（敏捷任务 / 关联项目）",
+            "default_role": "it_dev_leader",
+            "node_type": "processing",
+            "sla_hours": None,
+            "cc_roles": [],
+            "description": "开发团队在需求下拆解任务清单敏捷排期交付，或通过关联项目进行跨团队协同交付",
+        },
+        4: {
+            "name": "验收与闭环",
+            "default_role": None,
+            "node_type": "approval",
+            "sla_hours": 48.0,
+            "cc_roles": [],
+            "description": "功能上线或关联项目结项后，由业务提报人/关键用户在系统进行 UAT 验收确认与打分",
+        },
+    }
+
+    updated_steps = 0
+    for pd in req_defs:
+        steps = (
+            db.query(ProcessStep)
+            .filter(
+                ProcessStep.definition_id == pd.id,
+                ProcessStep.is_deleted.is_(False),
+            )
+            .order_by(ProcessStep.seq)
+            .all()
+        )
+        for step in steps:
+            cfg = new_steps_config.get(step.seq)
+            if not cfg:
+                continue
+            step.name = cfg["name"]
+            step.default_role = cfg["default_role"]
+            step.node_type = cfg["node_type"]
+            step.sla_hours = cfg["sla_hours"]
+            step.cc_roles = cfg["cc_roles"]
+            step.description = cfg["description"]
+            updated_steps += 1
+
+    db.commit()
+    if project_defs or updated_steps:
+        logger.info(
+            "M112：已对齐 requirement_flow 流程定义（%d 步骤）并停用 project_flow（%d 定义）",
+            updated_steps,
+            len(project_defs),
+        )
 
 
 def rebuild_requirement_flow_m16(db: Session):
@@ -1240,6 +1338,7 @@ def migrate_m35_org(db: Session):
     rebuild_problem_flow_m29(db)
     fix_process_node_types_m75(db)
     fix_bug_flow_assignment_m83(db)
+    align_requirement_flow_fde_m112(db)
     # M108：旧版把需求“驳回”误作流程终止。恢复为默认退回上一节点；
     # 首审批节点则回到登记人补充。函数按 instance.status 幂等执行。
     from app.services.requirement_returns import repair_rejected_instances
