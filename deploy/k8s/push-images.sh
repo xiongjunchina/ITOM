@@ -26,6 +26,8 @@ RELEASE_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]
 RELEASE_DATE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"]["release_date"] + "T00:00:00Z")' "$REPO_ROOT/release/releases/$RELEASE_FILE")"
 TAG="${TAG:-git-${COMMIT_SHA:0:12}-linux-amd64}"
 REG=core.harbor.domain
+export NO_PROXY="${NO_PROXY:-},${REG}"
+export no_proxy="${no_proxy:-},${REG}"
 PYTHON_BASE_IMAGE="${PYTHON_BASE_IMAGE:-mirror.gcr.io/library/python:3.12-slim@sha256:57cd7c3a7a273101a6485ba99423ee568157882804b1124b4dd04266317710de}"
 NODE_BASE_IMAGE="${NODE_BASE_IMAGE:-mirror.gcr.io/library/node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32}"
 NGINX_BASE_IMAGE="${NGINX_BASE_IMAGE:-mirror.gcr.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10}"
@@ -129,8 +131,9 @@ for host,v in d.get("auths",{}).items():
 [ -n "${HU:-}" ] && [ -n "${HP:-}" ] || { echo "!! could not read Harbor creds from harbor-isa"; exit 1; }
 CREDS="$HU:$HP"
 
-echo "==> Validate creds (read-only inspect of an existing image)"
-skopeo inspect --tls-verify=false --creds "$CREDS" docker://$REG/sn/aom-gateway:547ccd8 >/dev/null \
+VALIDATE_IMAGE="${VALIDATE_IMAGE:-docker://$REG/sn/itom-backend:git-19eebe3-linux-amd64}"
+echo "==> Validate creds (read-only inspect of an existing image: $VALIDATE_IMAGE)"
+skopeo inspect --tls-verify=false --creds "$CREDS" "$VALIDATE_IMAGE" >/dev/null \
   || { echo "!! cred/connectivity check failed — NOT pushing (avoids admin lockout)"; exit 1; }
 
 for image in "${images[@]}"; do
