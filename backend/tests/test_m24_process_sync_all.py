@@ -87,18 +87,16 @@ def test_project_close_finalizes_and_flow_complete_notifies_pm(client, ctx):
     p = client.post("/api/projects", json={"name": "M24项目", "pm": pm,
                                            "planned_start": "2026-08-01", "planned_end": "2026-12-31"},
                     headers=ctx["admin"]).json()["data"]
-    # 项目流程走完 → 项目未关 → 通知 PM 确认收尾（不自动关）
-    _walk(client, ctx["admin"], f"/api/projects/{p['id']}")
+    # 项目已解耦流程引擎：新建项目不派发流程实例
     d = client.get(f"/api/projects/{p['id']}", headers=ctx["admin"]).json()["data"]
-    assert d["status"] != "closed"  # 不自动关
-    # 关闭项目 → 流程已是完成态（幂等）；再建一个流程未走完的项目验证收尾
+    assert d.get("process") is None or not (d.get("process") or {}).get("steps")
+    # 项目通过状态机流转关闭
     p2 = client.post("/api/projects", json={"name": "M24项目2", "pm": pm,
                                             "planned_start": "2026-08-01", "planned_end": "2026-12-31"},
                      headers=ctx["admin"]).json()["data"]
     for to in ("active", "closed"):
-        fields = {"reason": "提前终止，验证流程收尾"} if to == "closed" else {}
+        fields = {"reason": "提前终止，验证项目关闭"} if to == "closed" else {}
         resp = client.post(f"/api/projects/{p2['id']}/transition", json={"to": to, "fields": fields}, headers=ctx["admin"])
         assert resp.json()["success"], resp.text
-    proc = _proc(client, ctx["admin"], f"/api/projects/{p2['id']}")
-    assert proc["status"] == "completed"
-    assert all(s["task_status"] != "待处理" for s in proc["steps"])
+    d2 = client.get(f"/api/projects/{p2['id']}", headers=ctx["admin"]).json()["data"]
+    assert d2["status"] == "closed"
