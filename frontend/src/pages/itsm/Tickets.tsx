@@ -22,7 +22,7 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import Table from '../../components/SortableTable';
-import { PaperClipOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { api } from '../../api/client';
 import { ExampleTag } from '../../components/ExampleTag';
@@ -635,63 +635,79 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
           <span className="ticket-stat-chip__value font-mono" style={{ color: stats.slaRate >= 95 ? '#10b981' : '#f59e0b' }}>{stats.slaRate}%</span>
         </div>
       </div>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          placeholder={t('itsm.searchCodeTitle')}
-          allowClear
-          style={{ width: 220 }}
-          onSearch={(v) => {
-            setPage(1);
-            setQ(v);
-          }}
-        />
-        <Select
-          placeholder={t('common.status')}
-          allowClear
-          style={{ width: 130 }}
-          value={status}
-          onChange={(v) => {
-            setPage(1);
-            setStatus(v);
-          }}
-          options={Object.entries(statusOptions).map(([value, label]) => ({ value, label }))}
-        />
-        <Select
-          placeholder={t('itsm.f.priority')}
-          allowClear
-          style={{ width: 110 }}
-          value={priority}
-          onChange={(v) => {
-            setPage(1);
-            setPriority(v);
-          }}
-          options={(['P1', 'P2', 'P3', 'P4'] as TicketPriority[]).map((p) => ({ value: p, label: p }))}
-        />
-        <span>
-          {t('itsm.ticket.mineOnly')}{' '}
-          <Switch
-            checked={mineOnly}
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Input.Search
+            placeholder={t('itsm.searchCodeTitle')}
+            allowClear
+            style={{ width: 220 }}
+            onSearch={(v) => {
+              setPage(1);
+              setQ(v);
+            }}
+          />
+          <Select
+            placeholder={t('common.status')}
+            allowClear
+            style={{ width: 130 }}
+            value={status}
             onChange={(v) => {
               setPage(1);
-              setMineOnly(v);
+              setStatus(v);
             }}
+            options={Object.entries(statusOptions).map(([value, label]) => ({ value, label }))}
           />
-        </span>
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-          {t('common.refresh')}
-        </Button>
-        {(canDelete || items.some((item) => item.can_delete)) && (
-          <BatchDeleteToolbar
-            endpoint="/tickets/batch-delete"
-            entityName="工单"
-            selectedIds={selectedIds}
-            onCompleted={() => {
-              setSelectedIds([]);
-              void load();
+          <Select
+            placeholder={t('itsm.f.priority')}
+            allowClear
+            style={{ width: 110 }}
+            value={priority}
+            onChange={(v) => {
+              setPage(1);
+              setPriority(v);
             }}
+            options={([
+              ['P1', t('itsm.ticket.priorityUrgent')],
+              ['P2', t('itsm.ticket.priorityHigh')],
+              ['P3', t('itsm.ticket.priorityNormal')],
+              ['P4', t('itsm.ticket.priorityLow')],
+            ] as [TicketPriority, string][]).map(([value, label]) => ({ value, label }))}
           />
-        )}
-      </Space>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#475569' }}>
+            {t('itsm.ticket.mineOnly')}
+            <Switch
+              size="small"
+              checked={mineOnly}
+              onChange={(v) => {
+                setPage(1);
+                setMineOnly(v);
+              }}
+            />
+          </span>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+            {t('common.refresh')}
+          </Button>
+          {(canDelete || items.some((item) => item.can_delete)) && (
+            <BatchDeleteToolbar
+              endpoint="/tickets/batch-delete"
+              entityName="工单"
+              selectedIds={selectedIds}
+              onCompleted={() => {
+                setSelectedIds([]);
+                void load();
+              }}
+            />
+          )}
+        </Space>
+        <Space size={8}>
+          <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+            共 {total} 条工单
+          </span>
+          <Button icon={<DownloadOutlined />} onClick={() => exportAll()}>
+            {t('itsm.ticket.exportAll')}
+          </Button>
+        </Space>
+      </div>
 
       <Table<TicketRow>
         rowKey="id"

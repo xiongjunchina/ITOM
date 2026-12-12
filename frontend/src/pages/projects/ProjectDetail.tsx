@@ -37,6 +37,7 @@ import {
   DownloadOutlined,
   EditOutlined,
   HolderOutlined,
+  PaperClipOutlined,
   PlusOutlined,
   SwapOutlined,
   UploadOutlined,
@@ -314,6 +315,7 @@ export default function ProjectDetail() {
   const [investmentSummary, setInvestmentSummary] = useState<ProjectInvestmentSummary>();
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [activeTab, setActiveTab] = useState<string>('overview');
 
   // ---------- 加载 ----------
   const loadDetail = useCallback(async () => {
@@ -951,6 +953,10 @@ export default function ProjectDetail() {
 
   const openRisks = useMemo(() => risks.filter((r) => r.status === '开放'), [risks]);
   const closedRisks = useMemo(() => risks.filter((r) => r.status === '已关闭'), [risks]);
+  const urgentRiskCount = useMemo(
+    () => risks.filter((r) => r.status === '开放' && (r.probability === '高' || r.impact === '高')).length,
+    [risks],
+  );
   const filteredRisks = useMemo(() => {
     return risks.filter((r) => {
       if (riskListStatus !== 'all' && r.status !== riskListStatus) return false;
@@ -2100,44 +2106,220 @@ export default function ProjectDetail() {
     </Space>
   );
 
+  const renderSidecar = () => (
+    <aside className="cockpit-shell__sidecar" style={{ width: 330, minWidth: 330, maxWidth: 350 }} aria-label="项目关键卡点与交付物">
+      {/* 关键里程碑卡点 (Gate) */}
+      <Card
+        size="small"
+        className="bezel-card"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>关键里程碑卡点 (Gate)</span>
+            {milestoneTracking.length > 0 && <Tag color="blue" style={{ margin: 0 }}>{milestoneTracking.length}</Tag>}
+          </div>
+        }
+      >
+        {milestoneTracking.length === 0 ? (
+          <div style={{ padding: '16px 8px', textAlign: 'center', color: '#94a3b8', fontSize: 12 }}>
+            暂无里程碑节点，可在 WBS 树表中标记里程碑。
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {milestoneTracking.slice(0, 4).map((m) => (
+              <div
+                key={m.id}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #e2e8f0',
+                  background: m.status === '已完成' ? '#f6ffed' : m.status === '已延期' ? '#fff1f0' : '#f8fafc',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 3,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                  <span style={{ fontWeight: 600, fontSize: 12, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {m.wbs_code} {m.name}
+                  </span>
+                  <Tag
+                    color={m.status === '已完成' ? 'success' : m.status === '已延期' ? 'error' : 'processing'}
+                    style={{ margin: 0, fontSize: 10, lineHeight: '18px', padding: '0 4px' }}
+                  >
+                    {m.status}
+                  </Tag>
+                </div>
+                <div style={{ fontSize: 11, color: '#64748b', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>目标: {m.end_date}</span>
+                  {m.assignee_name && <span>{m.assignee_name}</span>}
+                </div>
+              </div>
+            ))}
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0, fontSize: 12, textAlign: 'right' }}
+              onClick={() => setActiveTab('progress')}
+            >
+              在 WBS 查看全部里程碑 →
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      {/* 归档交付物 (Artifacts) */}
+      <Card
+        size="small"
+        className="bezel-card"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>归档交付物 (Artifacts)</span>
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0, fontSize: 12 }}
+              onClick={() => setActiveTab('docs')}
+            >
+              全部 ({attachments.length})
+            </Button>
+          </div>
+        }
+      >
+        {attachments.length === 0 ? (
+          <div style={{ padding: '16px 8px', textAlign: 'center', color: '#94a3b8', fontSize: 12 }}>
+            暂无上传交付文档。
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {attachments.slice(0, 4).map((att) => (
+              <div
+                key={att.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '6px 8px',
+                  borderRadius: 6,
+                  background: '#f8fafc',
+                  border: '1px solid #f1f5f9',
+                  fontSize: 12,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1, marginRight: 8 }}>
+                  <PaperClipOutlined style={{ color: '#64748b', flexShrink: 0 }} />
+                  <Button
+                    type="link"
+                    size="small"
+                    style={{ padding: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left', maxWidth: 180 }}
+                    onClick={() => void api.download(`/attachments/${att.id}/download`)}
+                  >
+                    {att.filename}
+                  </Button>
+                </div>
+                <span style={{ color: '#94a3b8', fontSize: 11, whiteSpace: 'nowrap' }}>{formatSize(att.size)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <Button
+          block
+          size="small"
+          type="dashed"
+          style={{ marginTop: 8 }}
+          onClick={() => setActiveTab('docs')}
+        >
+          + 管理交付文档
+        </Button>
+      </Card>
+
+      {/* 项目健康与风险罗盘 */}
+      <Card
+        size="small"
+        className="bezel-card"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>健康与风险罗盘</span>
+            <HealthDot health={detail.health} />
+          </div>
+        }
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginBottom: 10 }}>
+          <div style={{ background: '#f8fafc', padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+            <div style={{ fontSize: 11, color: '#64748b' }}>开放风险</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: openRisks.length > 0 ? '#fa8c16' : '#52c41a' }}>
+              {openRisks.length} 项
+            </div>
+          </div>
+          <div style={{ background: '#f8fafc', padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+            <div style={{ fontSize: 11, color: '#64748b' }}>高危风险</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: urgentRiskCount > 0 ? '#ff4d4f' : '#64748b' }}>
+              {urgentRiskCount} 项
+            </div>
+          </div>
+        </div>
+        <Button
+          block
+          size="small"
+          onClick={() => setActiveTab('risk')}
+        >
+          查看风险矩阵与清单 →
+        </Button>
+      </Card>
+    </aside>
+  );
+
   return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {isExample && <ExampleAlert />}
       <DocumentTypeHint documentType="project" />
-      {/* 头部 */}
-      <Card>
-        <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <Space size="middle" wrap>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/projects/list')}>
-              {t('proj.back')}
-            </Button>
-            <Typography.Title level={4} style={{ margin: 0 }}>
-              {detail.project_code} · {detail.name}
-            </Typography.Title>
-            <StatusBadge status={detail.status} name={detail.status_name} />
-            <HealthDot health={detail.health} />
-          </Space>
-          {canEdit && (
-            <Space wrap>
-              {!isFinal && (
-                <Button icon={<EditOutlined />} onClick={() => setEditOpen(true)}>
-                  {t('common.edit')}
-                </Button>
-              )}
-              {(detail.allowed_transitions ?? []).map((tr) => (
-                <Button
-                  key={tr.to}
-                  type={tr.to === 'cancelled' ? 'default' : 'primary'}
-                  danger={tr.to === 'cancelled'}
-                  onClick={() => runTransition(tr)}
-                >
-                  {tr.to_name}
-                </Button>
-              ))}
+
+      {/* 头部：企业级驾驶舱顶栏 */}
+      <div className="bezel-card" style={{ padding: '16px 20px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <Space size={8} wrap style={{ marginBottom: 6 }}>
+              <Button icon={<ArrowLeftOutlined />} size="small" onClick={() => goBack('/projects/list')}>
+                {t('proj.back')}
+              </Button>
+              <Tag color="blue" style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 12, padding: '2px 8px' }}>
+                {detail.project_code}
+              </Tag>
+              <Typography.Title level={4} style={{ margin: 0, display: 'inline-block' }}>
+                {detail.name}
+              </Typography.Title>
+              <StatusBadge status={detail.status} name={detail.status_name} />
+              <HealthDot health={detail.health} />
             </Space>
-          )}
-        </Space>
-      </Card>
+            <div style={{ fontSize: 12, color: '#64748b', display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 4 }}>
+              <span>项目经理: <strong style={{ color: '#0f172a' }}>{detail.pm_name || '-'}</strong></span>
+              <span>所属业务集: <strong style={{ color: '#0f172a' }}>{detail.portfolio_name || '-'}</strong></span>
+              <span>计划周期: <strong style={{ color: '#0f172a' }}>{detail.planned_start} ~ {detail.planned_end}</strong></span>
+              <span>预算: <strong style={{ color: '#0f172a' }}>{fmt10k(detail.budget_10k)}</strong></span>
+              {detail.actual_cost_10k != null && (
+                <span>实际花费: <strong style={{ color: '#0f172a' }}>{fmt10k(detail.actual_cost_10k)}</strong></span>
+              )}
+            </div>
+          </div>
+
+          <Space wrap size={8}>
+            {canEdit && !isFinal && (
+              <Button icon={<EditOutlined />} onClick={() => setEditOpen(true)}>
+                {t('common.edit')}
+              </Button>
+            )}
+            {canEdit && (detail.allowed_transitions ?? []).map((tr) => (
+              <Button
+                key={tr.to}
+                type={tr.to === 'cancelled' ? 'default' : 'primary'}
+                danger={tr.to === 'cancelled'}
+                onClick={() => runTransition(tr)}
+              >
+                {tr.to_name}
+              </Button>
+            ))}
+          </Space>
+        </div>
+      </div>
 
       <ReasonModal
         open={!!reasonTr}
@@ -2153,17 +2335,25 @@ export default function ProjectDetail() {
         }}
       />
 
-      <Card>
-        <Tabs
-          items={[
-            { key: 'overview', label: t('proj.tab.overview'), children: overviewTab },
-            { key: 'progress', label: t('proj.tab.progress'), children: progressTab },
-            { key: 'cost', label: t('proj.tab.cost'), children: costTab },
-            { key: 'risk', label: t('proj.tab.risk'), children: riskTab },
-            { key: 'docs', label: t('proj.tab.docs'), children: docsTab },
-          ]}
-        />
-      </Card>
+      {/* 非对称双栏驾驶舱：主视窗 + 右侧卡点侧轨 */}
+      <div className="cockpit-shell">
+        <div className="cockpit-shell__main">
+          <Card className="bezel-card">
+            <Tabs
+              activeKey={activeTab}
+              onChange={setActiveTab}
+              items={[
+                { key: 'overview', label: t('proj.tab.overview'), children: overviewTab },
+                { key: 'progress', label: t('proj.tab.progress'), children: progressTab },
+                { key: 'cost', label: t('proj.tab.cost'), children: costTab },
+                { key: 'risk', label: t('proj.tab.risk'), children: riskTab },
+                { key: 'docs', label: t('proj.tab.docs'), children: docsTab },
+              ]}
+            />
+          </Card>
+        </div>
+        {renderSidecar()}
+      </div>
 
       {/* 编辑基本信息（共享编辑弹窗，含实际起止） */}
       <ProjectEditModal
@@ -2480,6 +2670,6 @@ export default function ProjectDetail() {
           </Form.Item>
         </Form>
       </Modal>
-    </Space>
+    </div>
   );
 }

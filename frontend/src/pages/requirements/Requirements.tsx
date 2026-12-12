@@ -1222,7 +1222,7 @@ export default function Requirements() {
   );
 
   return (
-    <Card>
+    <Card className="bezel-card">
       <DocumentTypeHint documentType="requirement" />
       <Tabs
         activeKey={activeMainTab}
