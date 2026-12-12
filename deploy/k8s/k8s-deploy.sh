@@ -65,17 +65,25 @@ if [ "$SKIP_DATABASE" = "1" ]; then
   echo "==> Database mode: preserve PostgreSQL StatefulSet/PVC; skip database manifest apply and rollout wait"
 fi
 
-# ---- cluster auth: freshest token + IP endpoint (DNS endpoint EOFs on VPN) ----
-newest=""
-for f in "$HOME/.kube/sn-rancher.yaml" "$HOME/.kube/sn-prod-ip.conf"; do
-  [ -f "$f" ] || continue
-  { [ -z "$newest" ] || [ "$f" -nt "$newest" ]; } && newest="$f"
-done
-[ -n "$newest" ] || { echo "!! No kubeconfig found"; exit 1; }
-TOKEN="$(grep -m1 'token:' "$newest" | sed 's/.*token:[[:space:]]*//' | sed 's/[[:space:]"'\'']//g')"
-[ -n "$TOKEN" ] || { echo "!! No token in $newest — re-download kubeconfig"; exit 1; }
-KC=(kubectl --kubeconfig=/dev/null --server="$SERVER" --insecure-skip-tls-verify --token="$TOKEN" --request-timeout=40s)
-echo "==> auth via $newest"
+# ---- cluster auth: freshest token + IP endpoint (DNS endpoint EOFs on VPN) or direct kubeconfig ----
+if [ -n "${KUBECONFIG:-}" ] && [ -f "$KUBECONFIG" ]; then
+  KC=(kubectl --kubeconfig="$KUBECONFIG" --request-timeout=40s)
+  echo "==> auth via KUBECONFIG: $KUBECONFIG"
+elif [ -f "$HOME/.kube/sn-prod-live.conf" ]; then
+  KC=(kubectl --kubeconfig="$HOME/.kube/sn-prod-live.conf" --request-timeout=40s)
+  echo "==> auth via $HOME/.kube/sn-prod-live.conf"
+else
+  newest=""
+  for f in "$HOME/.kube/sn-rancher.yaml" "$HOME/.kube/sn-prod-ip.conf"; do
+    [ -f "$f" ] || continue
+    { [ -z "$newest" ] || [ "$f" -nt "$newest" ]; } && newest="$f"
+  done
+  [ -n "$newest" ] || { echo "!! No kubeconfig found"; exit 1; }
+  TOKEN="$(grep -m1 'token:' "$newest" | sed 's/.*token:[[:space:]]*//' | sed 's/[[:space:]"'\'']//g')"
+  [ -n "$TOKEN" ] || { echo "!! No token in $newest — re-download kubeconfig"; exit 1; }
+  KC=(kubectl --kubeconfig=/dev/null --server="$SERVER" --insecure-skip-tls-verify --token="$TOKEN" --request-timeout=40s)
+  echo "==> auth via $newest"
+fi
 
 if [ "$DEPLOY_SCOPE" = all ]; then
   echo "==> Namespace"

@@ -109,14 +109,21 @@ for image in "${images[@]}"; do
   echo "   $image:$TAG product version: $version"
 done
 
-# ---- cluster auth (freshest Rancher token + IP endpoint) to read the secret ----
-newest=""
-for f in "$HOME/.kube/sn-rancher.yaml" "$HOME/.kube/sn-prod-ip.conf"; do
-  [ -f "$f" ] || continue
-  { [ -z "$newest" ] || [ "$f" -nt "$newest" ]; } && newest="$f"
-done
-KTOK="$(grep -m1 'token:' "$newest" | sed 's/.*token:[[:space:]]*//' | sed 's/[[:space:]"'\'']//g')"
-KC=(kubectl --kubeconfig=/dev/null --server=https://10.60.65.1/k8s/clusters/local --insecure-skip-tls-verify --token="$KTOK" --request-timeout=25s)
+# ---- cluster auth (freshest Rancher token + IP endpoint or direct kubeconfig) to read the secret ----
+if [ -n "${KUBECONFIG:-}" ] && [ -f "$KUBECONFIG" ]; then
+  KC=(kubectl --kubeconfig="$KUBECONFIG" --request-timeout=25s)
+elif [ -f "$HOME/.kube/sn-prod-live.conf" ]; then
+  KC=(kubectl --kubeconfig="$HOME/.kube/sn-prod-live.conf" --request-timeout=25s)
+else
+  newest=""
+  for f in "$HOME/.kube/sn-rancher.yaml" "$HOME/.kube/sn-prod-ip.conf"; do
+    [ -f "$f" ] || continue
+    { [ -z "$newest" ] || [ "$f" -nt "$newest" ]; } && newest="$f"
+  done
+  [ -n "$newest" ] || { echo "!! No kubeconfig found"; exit 1; }
+  KTOK="$(grep -m1 'token:' "$newest" | sed 's/.*token:[[:space:]]*//' | sed 's/[[:space:]"'\'']//g')"
+  KC=(kubectl --kubeconfig=/dev/null --server=https://10.60.65.1/k8s/clusters/local --insecure-skip-tls-verify --token="$KTOK" --request-timeout=25s)
+fi
 
 # ---- Harbor creds from the harbor-isa pull secret (never printed) ----
 eval "$("${KC[@]}" -n sn-cloud-production get secret harbor-isa \
