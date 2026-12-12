@@ -949,6 +949,20 @@ export default function ProjectDetail() {
   const [riskListStatus, setRiskListStatus] = useState<'all' | '开放' | '已关闭'>('all');
   const [riskMatrixFilter, setRiskMatrixFilter] = useState<{ probability: RiskGrade; impact: RiskGrade } | null>(null);
 
+  const openRisks = useMemo(() => risks.filter((r) => r.status === '开放'), [risks]);
+  const closedRisks = useMemo(() => risks.filter((r) => r.status === '已关闭'), [risks]);
+  const filteredRisks = useMemo(() => {
+    return risks.filter((r) => {
+      if (riskListStatus !== 'all' && r.status !== riskListStatus) return false;
+      if (riskMatrixFilter) {
+        if (r.probability !== riskMatrixFilter.probability || r.impact !== riskMatrixFilter.impact) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [risks, riskListStatus, riskMatrixFilter]);
+
   const openRiskModal = (mode: 'create' | 'edit', risk?: Risk) => {
     riskForm.resetFields();
     if (mode === 'edit' && risk) {
@@ -1825,21 +1839,7 @@ export default function ProjectDetail() {
   );
 
   // ----- 风险 -----
-  const openRisks = useMemo(() => risks.filter((r) => r.status === '开放'), [risks]);
-  const closedRisks = useMemo(() => risks.filter((r) => r.status === '已关闭'), [risks]);
   const matrixRisks = riskMatrixScope === 'open' ? openRisks : risks;
-
-  const filteredRisks = useMemo(() => {
-    return risks.filter((r) => {
-      if (riskListStatus !== 'all' && r.status !== riskListStatus) return false;
-      if (riskMatrixFilter) {
-        if (r.probability !== riskMatrixFilter.probability || r.impact !== riskMatrixFilter.impact) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [risks, riskListStatus, riskMatrixFilter]);
 
   const matrixCellColor = (p: RiskGrade, i: RiskGrade): string => {
     if (p === '高' && i === '高') return '#ff7875';
