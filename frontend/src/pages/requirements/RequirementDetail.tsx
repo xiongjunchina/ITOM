@@ -1172,50 +1172,40 @@ export default function RequirementDetail() {
 
   const handoverEmpty = detail.handover.problems.length + detail.handover.articles.length === 0;
 
-  return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      {isExample && <ExampleAlert />}
-      <DocumentTypeHint documentType="requirement" />
-      {/* 头部 */}
-      <Card>
-        <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <Space size="middle" wrap>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/requirements/overview')}>
-              {t('req.back')}
-            </Button>
-            <Typography.Title level={4} style={{ margin: 0 }}>
-              {detail.requirement_code} · {detail.title}
-            </Typography.Title>
+  const renderActionRail = () => (
+    <aside className="cockpit-shell__sidecar" aria-label="操作与流转侧轨">
+      {/* 阶段推进与核心流转动作 (Hero Action Card) */}
+      <Card
+        size="small"
+        className="cockpit-card cockpit-action-hero"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>阶段推进与流转</span>
             <ReqStatusBadge status={detail.status} name={detail.status_name} />
-            <MoscowTag value={detail.moscow} empty={null} />
-          </Space>
-          {canCreateLinkedProject && id && (
-            <RecordRelationCreateButton
-              sourceEntityType="requirement"
-              sourceId={id}
-              relationType="converted_to_project"
-              onCreated={() => void load()}
-            />
-          )}
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* BPM 流程节点审批按钮 */}
+          <ProcessActionButtons
+            step={currentProcessStep}
+            returnTargets={detail.process?.return_targets}
+            disabled={isExample}
+            onDone={() => void load()}
+          />
+
+          {/* 状态机流转推进 */}
           {canEdit && (
-            <Space wrap>
-              {detail.can_close && (
-                <Button
-                  danger
-                  onClick={() => {
-                    setCloseReason('');
-                    setCloseOpen(true);
-                  }}
-                >
-                  {t('req.closeTitle')}
-                </Button>
-              )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {(detail.allowed_transitions ?? []).map((tr) => {
                 const closeBlocked = tr.to === 'closed' && pendingAcceptance > 0;
+                const isPrimary = tr.to !== 'cancelled' && tr.to !== 'on_hold';
                 const btn = (
                   <Button
-                    type={tr.to === 'cancelled' || tr.to === 'on_hold' ? 'default' : 'primary'}
+                    block
+                    type={isPrimary ? 'primary' : 'default'}
                     danger={tr.to === 'cancelled'}
+                    size={isPrimary ? 'large' : 'middle'}
                     disabled={closeBlocked}
                     style={closeBlocked ? { pointerEvents: 'none' } : undefined}
                     onClick={() => runTransition(tr)}
@@ -1225,22 +1215,130 @@ export default function RequirementDetail() {
                 );
                 return closeBlocked ? (
                   <Tooltip key={tr.to} title={t('req.closeBlockedTip', { n: pendingAcceptance })}>
-                    <span style={{ cursor: 'not-allowed' }}>{btn}</span>
+                    <div style={{ cursor: 'not-allowed' }}>{btn}</div>
                   </Tooltip>
                 ) : (
-                  <span key={tr.to}>{btn}</span>
+                  <div key={tr.to}>{btn}</div>
                 );
               })}
-            </Space>
+
+              {detail.can_close && (
+                <Button
+                  block
+                  danger
+                  onClick={() => {
+                    setCloseReason('');
+                    setCloseOpen(true);
+                  }}
+                >
+                  {t('req.closeTitle')}
+                </Button>
+              )}
+            </div>
           )}
-          <ProcessActionButtons
-            step={currentProcessStep}
-            returnTargets={detail.process?.return_targets}
-            disabled={isExample}
-            onDone={() => void load()}
-          />
-        </Space>
+
+          {/* 立项转项目 */}
+          {canCreateLinkedProject && id && (
+            <div style={{ borderTop: '1px solid #edf1f6', paddingTop: 8 }}>
+              <RecordRelationCreateButton
+                sourceEntityType="requirement"
+                sourceId={id}
+                relationType="converted_to_project"
+                onCreated={() => void load()}
+              />
+            </div>
+          )}
+        </div>
       </Card>
+
+      {/* 核心责任人与交付信息 */}
+      <Card
+        size="small"
+        className="cockpit-card"
+        title={<span style={{ fontSize: 13, fontWeight: 600 }}>关键职责与时限</span>}
+      >
+        <Descriptions size="small" column={1} bordered={false} className="cockpit-side-descriptions">
+          <Descriptions.Item label={t('req.owner')}>
+            <span style={{ fontWeight: 600 }}>
+              {detail.owner_name || <Typography.Text type="secondary">{t('req.unassigned')}</Typography.Text>}
+            </span>
+          </Descriptions.Item>
+          <Descriptions.Item label={t('req.requester')}>
+            {detail.requester_name ? `${detail.requester_name}${detail.department ? ` (${detail.department})` : ''}` : '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('req.moscowPriority')}>
+            <MoscowTag value={detail.moscow} empty={t('req.notAssessed')} />
+          </Descriptions.Item>
+          <Descriptions.Item label={t('req.targetDate')}>
+            {detail.target_date || '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('req.expectedDate')}>
+            {detail.expected_date || '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('req.devEffort')}>
+            {detail.dev_effort != null ? t('req.effortDays', { n: detail.dev_effort }) : '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label="交付分型">
+            {detail.delivery_tier === 'platform_capability' ? (
+              <Tag color="purple">平台能力沉淀</Tag>
+            ) : detail.delivery_tier === 'cross_domain' ? (
+              <Tag color="orange">跨BG协同</Tag>
+            ) : (
+              <Tag color="blue">BG单域自闭环</Tag>
+            )}
+          </Descriptions.Item>
+        </Descriptions>
+      </Card>
+
+      {/* 验收标准达成微指示器 */}
+      {criteria.length > 0 && (
+        <Card
+          size="small"
+          className="cockpit-card"
+          title={
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{t('req.acceptanceCriteria')}</span>
+              <Tag color={pendingAcceptance === 0 ? 'green' : 'orange'} style={{ marginInlineEnd: 0 }}>
+                {checkedCount}/{criteria.length}
+              </Tag>
+            </div>
+          }
+        >
+          <Progress
+            percent={Math.round((checkedCount / criteria.length) * 100)}
+            size="small"
+            status={pendingAcceptance === 0 ? 'success' : 'active'}
+          />
+        </Card>
+      )}
+    </aside>
+  );
+
+  return (
+    <div className="cockpit-shell">
+      <div className="cockpit-shell__main">
+        {isExample && <ExampleAlert />}
+        <DocumentTypeHint documentType="requirement" />
+        {/* 头部 */}
+        <Card size="small" className="cockpit-card">
+          <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <Space size="middle" wrap>
+              <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/requirements/overview')}>
+                {t('req.back')}
+              </Button>
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {detail.requirement_code} · {detail.title}
+              </Typography.Title>
+              <ReqStatusBadge status={detail.status} name={detail.status_name} />
+              <MoscowTag value={detail.moscow} empty={null} />
+            </Space>
+            {canEditNow && (
+              <Button size="small" icon={<EditOutlined />} onClick={openEdit}>
+                {t('req.editBasic')}
+              </Button>
+            )}
+          </Space>
+        </Card>
 
       {/* DMC 架构升级边界预审提示 */}
       {detail.dmc_review_status === 'pending' && (
@@ -1810,6 +1908,10 @@ export default function RequirementDetail() {
         lifecycleStage="demand"
         readOnly={isExample}
       />
+      </div>
+
+      {/* 360px 吸顶行动侧轨 */}
+      {renderActionRail()}
 
       {/* 编辑基本信息 Modal */}
       <Modal
@@ -2033,6 +2135,6 @@ export default function RequirementDetail() {
           </Form.Item>
         </Form>
       </Modal>
-</Space>
+    </div>
   );
 }

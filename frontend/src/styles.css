@@ -98,6 +98,84 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
   white-space: nowrap;
 }
 
+/* ==========================================================================
+   双栏协同驾驶舱布局（Asymmetric Cockpit Layout）
+   - 左侧 70% 宽幅主业务画布（重度信息展示与沉浸录入）
+   - 右侧 360px 吸顶行动侧轨（Fitts' Law：核心推进审批动作常驻可见）
+   ========================================================================== */
+.cockpit-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+}
+
+.cockpit-shell__main {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cockpit-shell__sidecar {
+  width: 360px;
+  min-width: 360px;
+  max-width: 380px;
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cockpit-card {
+  border-color: #e4e8ee;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.cockpit-action-hero {
+  border-top: 3px solid #2457d6;
+}
+
+.cockpit-side-descriptions .ant-descriptions-item {
+  padding-bottom: 8px !important;
+}
+
+.cockpit-side-descriptions .ant-descriptions-item-label {
+  color: #64748b;
+  font-size: 12px;
+  width: 90px;
+}
+
+.cockpit-side-descriptions .ant-descriptions-item-content {
+  font-size: 13px;
+}
+
+html[data-theme='dark'] .cockpit-card {
+  border-color: #2b3038;
+}
+
+html[data-theme='dark'] .cockpit-action-hero {
+  border-top-color: #5d91ff;
+}
+
+html[data-theme='dark'] .cockpit-side-descriptions .ant-descriptions-item-label {
+  color: #94a3b8;
+}
+
+@media (max-width: 1200px) {
+  .cockpit-shell {
+    flex-direction: column;
+  }
+  .cockpit-shell__sidecar {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    position: static;
+  }
+}
+
 .cell-nowrap {
   white-space: nowrap;
 }
