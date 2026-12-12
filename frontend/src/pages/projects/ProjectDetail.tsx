@@ -101,6 +101,29 @@ function renderDeviation(v: number | null | undefined): React.ReactNode {
   return <span style={{ color: '#8c8c8c' }}>0</span>;
 }
 
+/** 动态文本分行解析：优先按换行符切分；若在单行中紧凑录入了多条带日期或动作前缀的记录，按日期边界智能分行 */
+function splitProjectUpdates(text: string | null | undefined): string[] {
+  if (!text || !text.trim()) return [];
+  const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const result: string[] = [];
+
+  // 智能拆分单行中粘连的多条动态：
+  // 1. 标点或空白后跟随日期+冒号/空格（例如 "。2026.12.2:" 或 " 2026-12-10："）
+  // 2. 括号包裹的日期或状态标签（例如 "【2026.12.12】" 或 "[进展]"）
+  // 3. 空格后跟随数字序号（例如 " 2. "）
+  const entrySplitter = /(?<=[。；;!！\s]|^)(?=(?:\d{4}[.\-/年]\d{1,2}[.\-/月]\d{1,2}[日号]?[:：\s]))|(?<=\S|^)(?=(?:\[\d{4}|【\d{4}|\[(?:暂停|关闭|重启|立项|进展|风险|交付|上线)\]|【(?:暂停|关闭|重启|立项|进展|风险|交付|上线)】))|(?<=\S)\s+(?=\d+[\.、]\s*)/g;
+
+  for (const line of rawLines) {
+    const parts = line.split(entrySplitter).map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      result.push(...parts);
+    } else {
+      result.push(line);
+    }
+  }
+  return result;
+}
+
 /** 状态 Tag（后端已算好，直接展示） */
 function WbsStatusTag({ status, label }: { status: WbsStatus; label: string }): JSX.Element {
   return <Tag color={WBS_TAG_COLORS[status] ?? 'default'}>{label}</Tag>;
@@ -464,7 +487,11 @@ export default function ProjectDetail() {
   // ---------- 编辑基本信息（共享 ProjectEditModal） ----------
   const [editOpen, setEditOpen] = useState(false);
 
-  // ---------- 最新动态 ----------
+  // ---------- 动态 ----------
+  const projectUpdates = useMemo(() => {
+    return splitProjectUpdates(detail?.latest_update);
+  }, [detail?.latest_update]);
+
   const saveLatestUpdate = async (text: string) => {
     if (!detail || text === (detail.latest_update ?? '')) return;
     try {
@@ -1122,19 +1149,25 @@ export default function ProjectDetail() {
 
       <Card title={t('proj.latestUpdate')} size="small">
         <Typography.Paragraph
-          style={{ marginBottom: 0 }}
+          style={{
+            marginBottom: 0,
+            whiteSpace: 'pre-wrap',
+            lineHeight: 1.65,
+            color: projectUpdates.length === 0 ? '#8c8c8c' : undefined,
+          }}
           editable={
             canEdit && !isExample
               ? {
-                  text: detail.latest_update ?? '',
-                  maxLength: 200,
+                  text: projectUpdates.length > 0 ? projectUpdates.join('\n') : (detail.latest_update ?? ''),
+                  maxLength: 1000,
+                  autoSize: { minRows: 2, maxRows: 8 },
                   tooltip: t('proj.editLatestTooltip'),
                   onChange: (v) => void saveLatestUpdate(v),
                 }
               : false
           }
         >
-          {detail.latest_update || t('proj.noUpdate')}
+          {projectUpdates.length === 0 ? t('proj.noUpdate') : projectUpdates.join('\n')}
         </Typography.Paragraph>
       </Card>
 
