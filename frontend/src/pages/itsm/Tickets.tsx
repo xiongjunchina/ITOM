@@ -504,7 +504,8 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
     {
       title: t('itsm.f.priority'),
       dataIndex: 'priority',
-      width: 96,
+      width: 100,
+      onCell: () => ({ className: 'cell-nowrap' }),
       render: (v: TicketPriority) => {
         const labels: Record<TicketPriority, string> = {
           P1: t('itsm.ticket.priorityUrgent'),
@@ -513,8 +514,12 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
           P4: t('itsm.ticket.priorityLow'),
         };
         return (
-          <Tag color={PRIORITY_COLORS[v]} className="priority-pill">
-            {labels[v] || v}
+          <Tag
+            color={PRIORITY_COLORS[v]}
+            className="priority-pill"
+            style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}
+          >
+            {`${v} ${labels[v] || ''}`}
           </Tag>
         );
       },

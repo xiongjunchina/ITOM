@@ -113,7 +113,7 @@ function splitProjectUpdates(text: string | null | undefined): string[] {
   // 1. 标点或空白后跟随日期+冒号/空格（例如 "。2026.12.2:" 或 " 2026-12-10："）
   // 2. 括号包裹的日期或状态标签（例如 "【2026.12.12】" 或 "[进展]"）
   // 3. 空格后跟随数字序号（例如 " 2. "）
-  const entrySplitter = /(?<=[。；;!！\s]|^)(?=(?:\d{4}[.\-/年]\d{1,2}[.\-/月]\d{1,2}[日号]?[:：\s]))|(?<=\S|^)(?=(?:\[\d{4}|【\d{4}|\[(?:暂停|关闭|重启|立项|进展|风险|交付|上线)\]|【(?:暂停|关闭|重启|立项|进展|风险|交付|上线)】))|(?<=\S)\s+(?=\d+[\.、]\s*)/g;
+  const entrySplitter = /(?<=[。；;!！\s”"']|^)(?=(?:\d{4}[.\-/年]\d{1,2}[.\-/月]\d{1,2}[日号]?[:：\s]))|(?<=\S|^)(?=(?:\[\d{4}|【\d{4}|\[(?:暂停|关闭|重启|立项|进展|风险|交付|上线)\]|【(?:暂停|关闭|重启|立项|进展|风险|交付|上线)】))|(?<=\S)\s+(?=\d+[\.、]\s*)/g;
 
   for (const line of rawLines) {
     const parts = line.split(entrySplitter).map((s) => s.trim()).filter(Boolean);
@@ -491,18 +491,25 @@ export default function ProjectDetail() {
   const [editOpen, setEditOpen] = useState(false);
 
   // ---------- 动态 ----------
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [updateText, setUpdateText] = useState('');
+  const [updateSaving, setUpdateSaving] = useState(false);
+
   const projectUpdates = useMemo(() => {
     return splitProjectUpdates(detail?.latest_update);
   }, [detail?.latest_update]);
 
-  const saveLatestUpdate = async (text: string) => {
-    if (!detail || text === (detail.latest_update ?? '')) return;
+  const handleSaveUpdate = async () => {
+    setUpdateSaving(true);
     try {
-      await api.patch(`/projects/${id}`, { latest_update: text });
+      await api.patch(`/projects/${id}`, { latest_update: updateText.trim() });
       message.success(t('proj.latestUpdated'));
+      setUpdateModalOpen(false);
       void loadDetail();
     } catch {
       // 已统一提示
+    } finally {
+      setUpdateSaving(false);
     }
   };
 
@@ -947,8 +954,7 @@ export default function ProjectDetail() {
   const [riskModal, setRiskModal] = useState<{ mode: 'create' | 'edit'; risk?: Risk } | null>(null);
   const [riskSaving, setRiskSaving] = useState(false);
   const [riskForm] = Form.useForm();
-  const [riskMatrixScope, setRiskMatrixScope] = useState<'open' | 'all'>('open');
-  const [riskListStatus, setRiskListStatus] = useState<'all' | '开放' | '已关闭'>('all');
+  const [riskScope, setRiskScope] = useState<'open' | 'all' | 'closed'>('open');
   const [riskMatrixFilter, setRiskMatrixFilter] = useState<{ probability: RiskGrade; impact: RiskGrade } | null>(null);
 
   const openRisks = useMemo(() => risks.filter((r) => r.status === '开放'), [risks]);
@@ -957,9 +963,15 @@ export default function ProjectDetail() {
     () => risks.filter((r) => r.status === '开放' && (r.probability === '高' || r.impact === '高')).length,
     [risks],
   );
+
+  const scopeRisks = useMemo(() => {
+    if (riskScope === 'open') return openRisks;
+    if (riskScope === 'closed') return closedRisks;
+    return risks;
+  }, [riskScope, openRisks, closedRisks, risks]);
+
   const filteredRisks = useMemo(() => {
-    return risks.filter((r) => {
-      if (riskListStatus !== 'all' && r.status !== riskListStatus) return false;
+    return scopeRisks.filter((r) => {
       if (riskMatrixFilter) {
         if (r.probability !== riskMatrixFilter.probability || r.impact !== riskMatrixFilter.impact) {
           return false;
@@ -967,7 +979,7 @@ export default function ProjectDetail() {
       }
       return true;
     });
-  }, [risks, riskListStatus, riskMatrixFilter]);
+  }, [scopeRisks, riskMatrixFilter]);
 
   const openRiskModal = (mode: 'create' | 'edit', risk?: Risk) => {
     riskForm.resetFields();
@@ -1171,28 +1183,71 @@ export default function ProjectDetail() {
 
       {charterCard}
 
-      <Card title={t('proj.latestUpdate')} size="small">
-        <Typography.Paragraph
-          style={{
-            marginBottom: 0,
-            whiteSpace: 'pre-wrap',
-            lineHeight: 1.65,
-            color: projectUpdates.length === 0 ? '#8c8c8c' : undefined,
-          }}
-          editable={
-            canEdit && !isExample
-              ? {
-                  text: projectUpdates.length > 0 ? projectUpdates.join('\n') : (detail.latest_update ?? ''),
-                  maxLength: 1000,
-                  autoSize: { minRows: 2, maxRows: 8 },
-                  tooltip: t('proj.editLatestTooltip'),
-                  onChange: (v) => void saveLatestUpdate(v),
-                }
-              : false
-          }
-        >
-          {projectUpdates.length === 0 ? t('proj.noUpdate') : projectUpdates.join('\n')}
-        </Typography.Paragraph>
+      <Card
+        title={
+          <Space size={8}>
+            <span>{t('proj.latestUpdate')}</span>
+            {projectUpdates.length > 0 && (
+              <Tag color="blue" style={{ margin: 0, fontSize: 11 }}>
+                {projectUpdates.length} 条
+              </Tag>
+            )}
+          </Space>
+        }
+        size="small"
+        className="bezel-card"
+        extra={
+          canEdit && !isExample ? (
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined />}
+              onClick={() => {
+                setUpdateText(detail.latest_update ?? '');
+                setUpdateModalOpen(true);
+              }}
+            >
+              {t('common.edit')}
+            </Button>
+          ) : null
+        }
+      >
+        {projectUpdates.length === 0 ? (
+          <Typography.Text type="secondary">{t('proj.noUpdate')}</Typography.Text>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {projectUpdates.map((item, idx) => (
+              <div
+                key={idx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  padding: '8px 12px',
+                  background: '#f8fafc',
+                  border: '1px solid #f1f5f9',
+                  borderRadius: 6,
+                  fontSize: 13,
+                  lineHeight: 1.6,
+                  color: '#1e293b',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-block',
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    background: '#2563eb',
+                    marginTop: 7,
+                    flexShrink: 0,
+                  }}
+                />
+                <span style={{ flex: 1, wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{item}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
 
       <Card title={t('proj.linkedReq')} size="small">
@@ -1845,8 +1900,6 @@ export default function ProjectDetail() {
   );
 
   // ----- 风险 -----
-  const matrixRisks = riskMatrixScope === 'open' ? openRisks : risks;
-
   const matrixCellColor = (p: RiskGrade, i: RiskGrade): string => {
     if (p === '高' && i === '高') return '#ff7875';
     if (p === '高' || i === '高') return '#ffd666';
@@ -1905,24 +1958,25 @@ export default function ProjectDetail() {
         title={
           <Space size={8}>
             <span>{t('proj.riskMatrixTitle')}</span>
-            <Tag color={riskMatrixScope === 'open' ? 'blue' : 'default'} style={{ margin: 0 }}>
-              {riskMatrixScope === 'open'
-                ? t('proj.riskMatrixCountOpen', { n: openRisks.length })
-                : t('proj.riskMatrixCountAll', { n: risks.length })}
+            <Tag color={riskScope === 'open' ? 'blue' : riskScope === 'closed' ? 'default' : 'purple'} style={{ margin: 0 }}>
+              {scopeRisks.length} 项
             </Tag>
           </Space>
         }
         size="small"
+        className="bezel-card"
         extra={
-          <Segmented<'open' | 'all'>
+          <Segmented<'open' | 'all' | 'closed'>
             size="small"
-            value={riskMatrixScope}
+            value={riskScope}
             onChange={(v) => {
-              setRiskMatrixScope(v);
+              setRiskScope(v);
+              setRiskMatrixFilter(null);
             }}
             options={[
               { label: `${t('proj.riskScopeOpen')} (${openRisks.length})`, value: 'open' },
               { label: `${t('proj.riskScopeAll')} (${risks.length})`, value: 'all' },
+              { label: `${t('proj.riskScopeClosed')} (${closedRisks.length})`, value: 'closed' },
             ]}
           />
         }
@@ -1940,7 +1994,7 @@ export default function ProjectDetail() {
                 {t('proj.probAxis', { g: et.riskGrade(p) })}
               </div>
               {RISK_GRADES.map((i) => {
-                const count = matrixRisks.filter((r) => r.probability === p && r.impact === i).length;
+                const count = scopeRisks.filter((r) => r.probability === p && r.impact === i).length;
                 const isSelected = riskMatrixFilter?.probability === p && riskMatrixFilter?.impact === i;
                 return (
                   <div
@@ -1993,20 +2047,27 @@ export default function ProjectDetail() {
       </Card>
 
       <Card
-        title={t('proj.riskList')}
+        title={
+          <Space size={8}>
+            <span>{t('proj.riskList')}</span>
+            <Tag color="default" style={{ margin: 0 }}>
+              {filteredRisks.length} 项
+            </Tag>
+          </Space>
+        }
         size="small"
+        className="bezel-card"
         extra={
           <Space size={12}>
-            <Segmented<'all' | '开放' | '已关闭'>
-              size="small"
-              value={riskListStatus}
-              onChange={(v) => setRiskListStatus(v)}
-              options={[
-                { label: `${t('proj.riskScopeAll')} (${risks.length})`, value: 'all' },
-                { label: `${t('proj.riskScopeOpen')} (${openRisks.length})`, value: '开放' },
-                { label: `${t('proj.riskScopeClosed')} (${closedRisks.length})`, value: '已关闭' },
-              ]}
-            />
+            {riskMatrixFilter && (
+              <Tag
+                closable
+                onClose={() => setRiskMatrixFilter(null)}
+                color="blue"
+              >
+                已按 [{et.riskGrade(riskMatrixFilter.probability)} / {et.riskGrade(riskMatrixFilter.impact)}] 过滤 · {filteredRisks.length} 条
+              </Tag>
+            )}
             {canEdit && (
               <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openRiskModal('create')}>
                 {t('proj.newRisk')}
@@ -2456,6 +2517,28 @@ export default function ProjectDetail() {
             />
           </div>
         </Space>
+      </Modal>
+
+      {/* 动态编辑 Modal */}
+      <Modal
+        title={t('proj.editLatestTooltip')}
+        open={updateModalOpen}
+        onOk={() => void handleSaveUpdate()}
+        onCancel={() => setUpdateModalOpen(false)}
+        confirmLoading={updateSaving}
+        destroyOnClose
+      >
+        <div style={{ marginBottom: 8, color: '#64748b', fontSize: 12 }}>
+          支持录入多条项目动态，每条动态独占一行（建议包含日期与关键进展说明）：
+        </div>
+        <Input.TextArea
+          rows={6}
+          value={updateText}
+          onChange={(e) => setUpdateText(e.target.value)}
+          placeholder="例如：&#10;2026.12.12：第一批接口联调完成&#10;2026.12.15：开始全链路UAT验收"
+          maxLength={1000}
+          showCount
+        />
       </Modal>
 
       {/* 新建/编辑任务 Modal */}
