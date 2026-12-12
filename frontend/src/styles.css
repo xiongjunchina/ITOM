@@ -1123,13 +1123,53 @@ html[data-theme='dark'] .app-content .ant-card { border-color: #2b3038; box-shad
 .workbench-c .app-menu .ant-menu-sub .ant-menu-item:hover { color: #2457d6 !important; background: #eef3ff !important; }
 .workbench-c .app-menu .ant-menu-item-selected { color: #2457d6 !important; background: #edf2ff !important; box-shadow: inset 3px 0 #2b5bd7; }
 .workbench-c .app-menu .ant-menu-submenu-selected > .ant-menu-submenu-title { color: #2457d6 !important; }
-.workbench-c .app-main { background: #f7f9fc !important; }
-.workbench-c .app-header { height: 64px !important; padding: 0 22px !important; background: rgba(255,255,255,.98) !important; border-bottom: 1px solid var(--c-line); }
-.workbench-c .app-collapse { border-radius: 5px; }
-.workbench-c .app-content { padding: 16px 20px 28px; }
-.workbench-c .app-content .ant-card { border-radius: 6px; box-shadow: none; }
-.workbench-c .app-content .ant-card-head { min-height: 46px; }
-.workbench-c .app-content .ant-table-wrapper { border-radius: 5px; }
+.workbench-c .app-main { background: #f8fafc !important; }
+.workbench-c .app-header {
+  height: 60px !important;
+  padding: 0 24px !important;
+  background: rgba(255,255,255,.98) !important;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
+}
+.workbench-c .app-collapse {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 8px !important;
+  border-color: #e2e8f0 !important;
+}
+.workbench-c .app-content {
+  padding: 20px 24px 36px;
+  background: #f8fafc !important;
+}
+.workbench-c .app-content .ant-card {
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.02) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.workbench-c .app-content .ant-card:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05) !important;
+}
+.workbench-c .app-content .ant-card-head {
+  min-height: 48px;
+  border-bottom: 1px solid #f1f5f9;
+  font-weight: 600;
+  color: #0f172a;
+}
+.workbench-c .app-content .ant-table-wrapper {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.workbench-c .app-content .ant-table-thead > tr > th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
 
 /* M41 / 方案 F：仅业务用户使用模块化服务门户。 */
 .portal-f { min-height: 100vh; background: #f2f4f8; color: #182238; }
@@ -1265,3 +1305,93 @@ html[data-theme='dark'] .app-content .ant-card { border-color: #2b3038; box-shad
 .about-release-mark span { color: #78e1ff; }
 .about-release-hero .ant-tag { color: #eaf8ff; background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.24); }
 @media (max-width: 760px) { .about-release-mark { display: none; } }
+
+/* ==========================================================================
+   高保真企业级协同驾驶舱（Double-Bezel & Taste Design System）
+   ========================================================================== */
+
+/* 双层倒角微阴影卡片（Double-Bezel Card） */
+.bezel-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(15, 23, 42, 0.02) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.bezel-card:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* 优先级胶囊标签（严禁换行、高密度设计） */
+.priority-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  border-radius: 6px !important;
+  padding: 1px 8px !important;
+  height: 22px !important;
+  min-width: 32px !important;
+}
+
+/* 全局表格内 Tag 强制单行，杜绝意外折行 */
+.ant-table-cell .ant-tag {
+  white-space: nowrap !important;
+}
+
+/* 工单与数据清单统计胶囊条 */
+.ticket-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ticket-stat-chip {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.15s ease;
+}
+
+.ticket-stat-chip:hover {
+  border-color: #cbd5e1;
+}
+
+.ticket-stat-chip__label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ticket-stat-chip__value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+/* 就地即时编辑热区（Click-to-Edit）视觉规范 */
+.editable-cell-hint {
+  position: relative;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  transition: background 0.15s ease;
+}
+
+.editable-cell-hint:hover {
+  background: #f1f5f9;
+  outline: 1px dashed #94a3b8;
+}

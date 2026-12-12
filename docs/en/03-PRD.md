@@ -701,6 +701,14 @@ Task 8C Round 1 makes a valid raw confirmation token and a non-null, parseable e
 - Projects can record annual-plan or out-of-plan source, plan year, external authorization amount, decision level/status, budget status, and an offline decision reference. Suggested thresholds are ≤ CNY 300,000 `digital_leader`, CNY 300,000–1,000,000 `eason`, and > CNY 1,000,000 `dmc`; ITOM records rather than replaces DMC decisions.
 - `DmcDecisionRecord` stores offline decisions for requirements or projects, including conditions, owner, deadline, meeting/evidence references, recorder, and audit. This increment does not change the CMDB category-filter repair at `ffb48ac` or the existing Dashboard contract.
 
+### M118 Enterprise Cockpit & Double-Bezel Visual Design System Modernization (P0)
+
+1. **Lightweight Workbench-C Foundation**: Unify workspace main background to `#f8fafc`, slim app header to 60px with subtle border and micro-shadow, and upgrade cards to Double-Bezel 12px dual-border micro-shadow (`bezel-card`) with hover micro-elevation, eliminating flat shadowless rectangular boxes.
+2. **Cohesive Table Scrolling Experience**: Replace heavy 16px white bottom scrollbar containers with 6-8px floating translucent rails; enforce `white-space: nowrap !important;` on all table tags to guarantee high-density single-line typography, and harden priority pills (`priority-pill`) to render labels like "P1 紧急" and "P2 高" on a single line without wrapping.
+3. **Ticket Center Metrics Strip (`ticket-stats-strip`)**: Introduce quick metric chips above ticket filters summarizing total tickets, in-progress items, critical incidents (P1/P2), and SLA resolution compliance rate.
+4. **Project Detail Updates & Risk Matrix Bidirectional Filtering**: Rename latest updates to "动态" with date-boundary multi-line display; empower risk matrix with "Open Risks" vs. "All Risks" scope switcher, promote risk status column next to title, and support interactive cell click-to-filter drilldown.
+5. **Dual-Column Requirement Detail Cockpit (`cockpit-shell`)**: 70% primary canvas for business context and workflow progression + 30% sticky action rail for instant status transitions, key personnel, and rapid actions, drastically cutting vertical scroll fatigue.
+
 **Task 8C Round 2**: the shared browser expiry parser requires an explicit `Z`, RFC 3339-shaped, calendar-valid timestamp. JavaScript-normalized invalid day/month/hour values fail closed before an action can become `prepared`; valid leap days and fractional-second UTC values remain accepted.
 
 ## 9B. Software Release Center (B1)

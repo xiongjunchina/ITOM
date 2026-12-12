@@ -94,9 +94,10 @@ function BlockCard({
   return (
     <div {...handlers} style={style}>
       <Card
+        className="bezel-card"
         title={<WidgetTitle widget={widget} />}
         extra={extra}
-        style={{ height: '100%', boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.04)' }}
+        style={{ height: '100%' }}
       >
         {children}
       </Card>

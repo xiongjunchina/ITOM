@@ -504,8 +504,20 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
     {
       title: t('itsm.f.priority'),
       dataIndex: 'priority',
-      width: 80,
-      render: (v: TicketPriority) => <Tag color={PRIORITY_COLORS[v]}>{v}</Tag>,
+      width: 96,
+      render: (v: TicketPriority) => {
+        const labels: Record<TicketPriority, string> = {
+          P1: t('itsm.ticket.priorityUrgent'),
+          P2: t('itsm.ticket.priorityHigh'),
+          P3: t('itsm.ticket.priorityNormal'),
+          P4: t('itsm.ticket.priorityLow'),
+        };
+        return (
+          <Tag color={PRIORITY_COLORS[v]} className="priority-pill">
+            {labels[v] || v}
+          </Tag>
+        );
+      },
     },
     {
       title: t('common.status'),
@@ -578,8 +590,23 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
       : []),
   ];
 
+  const stats = useMemo(() => {
+    const activeCount = items.filter((i) => i.status !== 'closed' && i.status !== 'cancelled').length;
+    const urgentCount = items.filter((i) => (i.priority === 'P1' || i.priority === 'P2') && i.status !== 'closed' && i.status !== 'cancelled').length;
+    const slaMetCount = items.filter((i) => i.sla_resolution_met === true).length;
+    const slaEvaluated = items.filter((i) => i.sla_resolution_met !== null).length;
+    const slaRate = slaEvaluated > 0 ? Math.round((slaMetCount / slaEvaluated) * 100) : 100;
+    return {
+      total,
+      activeCount,
+      urgentCount,
+      slaRate,
+    };
+  }, [items, total]);
+
   return (
     <Card
+      className="bezel-card"
       title={t('itsm.ticket.title.' + fixedType)}
       extra={
         canCreate && (
@@ -590,6 +617,24 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
       }
     >
       <DocumentTypeHint documentType={fixedType} />
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">全部工单</span>
+          <span className="ticket-stat-chip__value font-mono">{stats.total}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">处理中 / 待办</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>{stats.activeCount}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">高危紧急 (P1/P2)</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: stats.urgentCount > 0 ? '#ef4444' : '#64748b' }}>{stats.urgentCount}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">SLA 履约达成率</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: stats.slaRate >= 95 ? '#10b981' : '#f59e0b' }}>{stats.slaRate}%</span>
+        </div>
+      </div>
       <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search
           placeholder={t('itsm.searchCodeTitle')}
