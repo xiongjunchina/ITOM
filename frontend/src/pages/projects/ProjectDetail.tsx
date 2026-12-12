@@ -16,6 +16,7 @@ import {
   Popconfirm,
   Progress,
   Row,
+  Segmented,
   Select,
   Space,
   Spin,
@@ -944,6 +945,9 @@ export default function ProjectDetail() {
   const [riskModal, setRiskModal] = useState<{ mode: 'create' | 'edit'; risk?: Risk } | null>(null);
   const [riskSaving, setRiskSaving] = useState(false);
   const [riskForm] = Form.useForm();
+  const [riskMatrixScope, setRiskMatrixScope] = useState<'open' | 'all'>('open');
+  const [riskListStatus, setRiskListStatus] = useState<'all' | '开放' | '已关闭'>('all');
+  const [riskMatrixFilter, setRiskMatrixFilter] = useState<{ probability: RiskGrade; impact: RiskGrade } | null>(null);
 
   const openRiskModal = (mode: 'create' | 'edit', risk?: Risk) => {
     riskForm.resetFields();
@@ -1821,7 +1825,22 @@ export default function ProjectDetail() {
   );
 
   // ----- 风险 -----
-  const openRisks = risks.filter((r) => r.status === '开放');
+  const openRisks = useMemo(() => risks.filter((r) => r.status === '开放'), [risks]);
+  const closedRisks = useMemo(() => risks.filter((r) => r.status === '已关闭'), [risks]);
+  const matrixRisks = riskMatrixScope === 'open' ? openRisks : risks;
+
+  const filteredRisks = useMemo(() => {
+    return risks.filter((r) => {
+      if (riskListStatus !== 'all' && r.status !== riskListStatus) return false;
+      if (riskMatrixFilter) {
+        if (r.probability !== riskMatrixFilter.probability || r.impact !== riskMatrixFilter.impact) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [risks, riskListStatus, riskMatrixFilter]);
+
   const matrixCellColor = (p: RiskGrade, i: RiskGrade): string => {
     if (p === '高' && i === '高') return '#ff7875';
     if (p === '高' || i === '高') return '#ffd666';
@@ -1829,22 +1848,35 @@ export default function ProjectDetail() {
   };
 
   const riskColumns: ColumnsType<Risk> = [
-    { title: t('proj.risk.col.title'), dataIndex: 'title', ellipsis: true },
-    { title: t('proj.risk.col.prob'), dataIndex: 'probability', width: 70, render: (v) => et.riskGrade(v) },
-    { title: t('proj.risk.col.impact'), dataIndex: 'impact', width: 70, render: (v) => et.riskGrade(v) },
+    {
+      title: t('proj.risk.col.title'),
+      dataIndex: 'title',
+      ellipsis: true,
+      render: (v: string, r) => (
+        <span style={{ color: r.status === '已关闭' ? 'rgba(0,0,0,0.45)' : undefined }}>
+          {v}
+        </span>
+      ),
+    },
+    {
+      title: t('common.status'),
+      dataIndex: 'status',
+      width: 90,
+      render: (v: Risk['status']) => (
+        <Tag color={v === '开放' ? 'processing' : 'default'} style={{ margin: 0 }}>
+          {et.riskStatus(v)}
+        </Tag>
+      ),
+    },
     {
       title: t('proj.risk.col.level'),
       key: 'level',
       width: 80,
       render: (_, r) => <RiskLevelTag probability={r.probability} impact={r.impact} />,
     },
+    { title: t('proj.risk.col.prob'), dataIndex: 'probability', width: 70, render: (v) => et.riskGrade(v) },
+    { title: t('proj.risk.col.impact'), dataIndex: 'impact', width: 70, render: (v) => et.riskGrade(v) },
     { title: t('proj.risk.col.mitigation'), dataIndex: 'mitigation', ellipsis: true, render: (v) => v || '-' },
-    {
-      title: t('common.status'),
-      dataIndex: 'status',
-      width: 90,
-      render: (v: Risk['status']) => <Tag color={v === '开放' ? 'orange' : 'default'}>{et.riskStatus(v)}</Tag>,
-    },
     ...(canEdit
       ? [
           {
@@ -1863,31 +1895,73 @@ export default function ProjectDetail() {
 
   const riskTab = (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <Card title={t('proj.riskMatrixTitle')} size="small">
+      <Card
+        title={
+          <Space size={8}>
+            <span>{t('proj.riskMatrixTitle')}</span>
+            <Tag color={riskMatrixScope === 'open' ? 'blue' : 'default'} style={{ margin: 0 }}>
+              {riskMatrixScope === 'open'
+                ? t('proj.riskMatrixCountOpen', { n: openRisks.length })
+                : t('proj.riskMatrixCountAll', { n: risks.length })}
+            </Tag>
+          </Space>
+        }
+        size="small"
+        extra={
+          <Segmented<'open' | 'all'>
+            size="small"
+            value={riskMatrixScope}
+            onChange={(v) => {
+              setRiskMatrixScope(v);
+            }}
+            options={[
+              { label: `${t('proj.riskScopeOpen')} (${openRisks.length})`, value: 'open' },
+              { label: `${t('proj.riskScopeAll')} (${risks.length})`, value: 'all' },
+            ]}
+          />
+        }
+      >
         <div style={{ display: 'grid', gridTemplateColumns: '90px repeat(3, 90px)', gap: 4, fontSize: 13 }}>
           <div />
           {RISK_GRADES.map((i) => (
-            <div key={`h-${i}`} style={{ textAlign: 'center', color: 'rgba(0,0,0,0.45)' }}>
+            <div key={`h-${i}`} style={{ textAlign: 'center', color: 'rgba(0,0,0,0.45)', fontWeight: 500 }}>
               {t('proj.impactAxis', { g: et.riskGrade(i) })}
             </div>
           ))}
           {RISK_GRADES.map((p) => (
             <div key={`row-${p}`} style={{ display: 'contents' }}>
-              <div style={{ lineHeight: '44px', color: 'rgba(0,0,0,0.45)' }}>{t('proj.probAxis', { g: et.riskGrade(p) })}</div>
+              <div style={{ lineHeight: '44px', color: 'rgba(0,0,0,0.45)', fontWeight: 500 }}>
+                {t('proj.probAxis', { g: et.riskGrade(p) })}
+              </div>
               {RISK_GRADES.map((i) => {
-                const count = openRisks.filter((r) => r.probability === p && r.impact === i).length;
+                const count = matrixRisks.filter((r) => r.probability === p && r.impact === i).length;
+                const isSelected = riskMatrixFilter?.probability === p && riskMatrixFilter?.impact === i;
                 return (
                   <div
                     key={`${p}-${i}`}
+                    onClick={() => {
+                      if (isSelected) {
+                        setRiskMatrixFilter(null);
+                      } else {
+                        setRiskMatrixFilter({ probability: p, impact: i });
+                      }
+                    }}
+                    title={count > 0 ? t('proj.riskCellClickFilter') : undefined}
                     style={{
                       height: 44,
                       lineHeight: '44px',
                       textAlign: 'center',
                       borderRadius: 6,
                       background: matrixCellColor(p, i),
-                      color: 'rgba(0,0,0,0.75)',
+                      color: 'rgba(0,0,0,0.85)',
                       fontWeight: count > 0 ? 700 : 400,
-                      opacity: count > 0 ? 1 : 0.45,
+                      opacity: count > 0 ? 1 : 0.4,
+                      cursor: count > 0 ? 'pointer' : 'default',
+                      border: isSelected ? '2px solid #1677ff' : '2px solid transparent',
+                      boxShadow: isSelected ? '0 0 0 2px rgba(22, 119, 255, 0.2)' : undefined,
+                      transition: 'all 0.15s ease',
+                      position: 'relative',
+                      userSelect: 'none',
                     }}
                   >
                     {count}
@@ -1897,24 +1971,49 @@ export default function ProjectDetail() {
             </div>
           ))}
         </div>
+        {riskMatrixFilter && (
+          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+            <span style={{ color: '#1677ff' }}>
+              {t('proj.riskFilteredByCell', {
+                p: et.riskGrade(riskMatrixFilter.probability),
+                i: et.riskGrade(riskMatrixFilter.impact),
+              })}
+            </span>
+            <Button size="small" type="link" style={{ padding: 0, fontSize: 12 }} onClick={() => setRiskMatrixFilter(null)}>
+              {t('proj.riskClearFilter')}
+            </Button>
+          </div>
+        )}
       </Card>
 
       <Card
         title={t('proj.riskList')}
         size="small"
         extra={
-          canEdit && (
-            <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openRiskModal('create')}>
-              {t('proj.newRisk')}
-            </Button>
-          )
+          <Space size={12}>
+            <Segmented<'all' | '开放' | '已关闭'>
+              size="small"
+              value={riskListStatus}
+              onChange={(v) => setRiskListStatus(v)}
+              options={[
+                { label: `${t('proj.riskScopeAll')} (${risks.length})`, value: 'all' },
+                { label: `${t('proj.riskScopeOpen')} (${openRisks.length})`, value: '开放' },
+                { label: `${t('proj.riskScopeClosed')} (${closedRisks.length})`, value: '已关闭' },
+              ]}
+            />
+            {canEdit && (
+              <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openRiskModal('create')}>
+                {t('proj.newRisk')}
+              </Button>
+            )}
+          </Space>
         }
       >
         <Table<Risk>
           size="small"
           rowKey="id"
           columns={riskColumns}
-          dataSource={risks}
+          dataSource={filteredRisks}
           pagination={false}
           locale={{ emptyText: t('proj.emptyRisk') }}
         />

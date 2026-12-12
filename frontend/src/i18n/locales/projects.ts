@@ -323,7 +323,15 @@ export const zh: Dict = {
   'proj.investment.role.other': '其他',
 
   // 风险
-  'proj.riskMatrixTitle': '概率 × 影响矩阵（开放风险数）',
+  'proj.riskMatrixTitle': '概率 × 影响矩阵',
+  'proj.riskScopeOpen': '开放风险',
+  'proj.riskScopeAll': '全部风险',
+  'proj.riskScopeClosed': '已关闭',
+  'proj.riskMatrixCountOpen': '开放 {n} 项',
+  'proj.riskMatrixCountAll': '总计 {n} 项',
+  'proj.riskCellClickFilter': '点击过滤该象限风险（再次点击清除）',
+  'proj.riskFilteredByCell': '已按象限筛选：概率【{p}】× 影响【{i}】',
+  'proj.riskClearFilter': '清除象限筛选',
   'proj.impactAxis': '影响·{g}',
   'proj.probAxis': '概率·{g}',
   'proj.riskList': '风险清单',
@@ -727,7 +735,15 @@ export const en: Dict = {
   'proj.investment.role.other': 'Other',
 
   // Risk
-  'proj.riskMatrixTitle': 'Probability × Impact Matrix (open risks)',
+  'proj.riskMatrixTitle': 'Probability × Impact Matrix',
+  'proj.riskScopeOpen': 'Open Risks',
+  'proj.riskScopeAll': 'All Risks',
+  'proj.riskScopeClosed': 'Closed',
+  'proj.riskMatrixCountOpen': '{n} open',
+  'proj.riskMatrixCountAll': '{n} total',
+  'proj.riskCellClickFilter': 'Click to filter risks in this cell (click again to clear)',
+  'proj.riskFilteredByCell': 'Filtered cell: Prob. [{p}] × Impact [{i}]',
+  'proj.riskClearFilter': 'Clear cell filter',
   'proj.impactAxis': 'Impact · {g}',
   'proj.probAxis': 'Prob. · {g}',
   'proj.riskList': 'Risk Register',
