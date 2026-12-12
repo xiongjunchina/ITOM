@@ -76,11 +76,14 @@ function createController(wrapper: HTMLElement, scroll: HTMLElement, activateTab
     const viewportRight = Math.min(window.innerWidth, Math.min(rect.right, viewport.right));
     const viewportTop = Math.max(rect.top, viewport.top);
     const viewportBottom = Math.min(rect.bottom, viewport.bottom);
-    // 仅显示当前可视区域中的活动宽表，防止多张表同时生成滚动条。
+    // 仅在表格真正存在横向溢出、属于当前活动宽表、视口有效且表格底部仍在视口下方（未进入视口）时浮动；
+    // 当表格真实底部已进入视口时，自然回退至表内原生横向滚动条，杜绝悬浮条遮挡分页与底栏操作区。
+    const isBottomOffscreen = rect.bottom > viewportBottom + 6;
     const visible = overflow
       && bottom.dataset.active === 'true'
       && viewportRight > viewportLeft
-      && viewportBottom > viewportTop;
+      && viewportBottom > viewportTop
+      && isBottomOffscreen;
     bottom.dataset.visible = visible ? 'true' : 'false';
     bottom.setAttribute('aria-hidden', visible ? 'false' : 'true');
     // 只有原生悬浮条已完成测量且实际可用时，才隐藏表内重复滚动条。

@@ -1,4 +1,58 @@
 /**
+ * 全局轻量 Overlay 滚动条系统规范（对齐 AI 数据中台 Taste 预设与交互人体工程学）
+ * 1. 6px-8px 细体浮动胶囊，全透明轨道，杜绝占用内容排版宽度与布局跳动；
+ * 2. 默认半透明隐蔽，悬停与拖拽平滑过渡加深；
+ * 3. 双模主题自适应，深色模式使用温和石板灰透光胶囊，消除纯白长条刺眼与遮挡。
+ */
+html,
+body,
+.app-content,
+.ant-modal-body,
+.ant-drawer-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+  transition: background 0.15s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html[data-theme='dark'] html,
+html[data-theme='dark'] body,
+html[data-theme='dark'] .app-content,
+html[data-theme='dark'] .ant-modal-body,
+html[data-theme='dark'] .ant-drawer-body {
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+
+html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(203, 213, 225, 0.65);
+}
+
+/**
  * 全局样式补充。
  *
  * Tabs 强化（2026-07-14 用户要求）：默认线型标签不显眼，用户可能察觉不到可点击。
@@ -530,16 +584,18 @@ html[data-theme='dark'] .help-breadcrumb-link:focus-visible { color: #cfe0ff !im
   display: block;
   z-index: 6;
   opacity: 1;
-  background: #fff;
-  border-top: 1px solid #dfe4ec;
+  background: transparent;
+  border-top: none;
+  pointer-events: none;
 }
 .app-content .ant-table-wrapper .ant-table-sticky-scroll-bar {
-  height: 10px;
-  background: #a8b3c2;
-  border-radius: 5px;
+  height: 8px;
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+  pointer-events: auto;
 }
 .app-content .ant-table-wrapper .ant-table-sticky-scroll-bar:hover,
-.app-content .ant-table-wrapper .ant-table-sticky-scroll-bar-active { background: #7f8da1; }
+.app-content .ant-table-wrapper .ant-table-sticky-scroll-bar-active { background: rgba(100, 116, 139, 0.75); }
 .sortable-table__viewport-anchor { position: relative; width: 100%; min-width: 0; }
 .table-standard-toolbar {
   display: flex;
@@ -741,47 +797,78 @@ html[data-theme='dark'] .batch-operation-toolbar,
   background: #17243a;
 }
 
-/* 宽表操作：使用浏览器原生的唯一底部横向滚动条，并保留表内原生条作故障兜底。 */
+/* 宽表操作：轻量透明底悬浮横向滚动条，并保留表内原生条作故障兜底。 */
 .responsive-table__bottom-scroll {
   position: fixed;
   left: 0;
   bottom: 0;
   z-index: 20;
-  height: 16px;
-  min-height: 16px;
+  height: 8px;
+  min-height: 8px;
   overflow-x: auto;
   overflow-y: hidden;
   box-sizing: border-box;
-  background: #fff;
-  border: 1px solid #dfe4ec;
-  border-radius: 5px 5px 0 0;
+  background: transparent;
+  border: none;
+  pointer-events: none;
   scrollbar-width: thin;
-  scrollbar-color: #a8b3c2 #edf1f6;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .responsive-table__bottom-scroll[data-visible='false'] {
   visibility: hidden;
+  opacity: 0;
   pointer-events: none;
   height: 0;
   min-height: 0;
   border: 0;
 }
 .responsive-table__bottom-scroll > div { min-width: 100%; height: 1px; }
-.responsive-table__bottom-scroll::-webkit-scrollbar { height: 10px; }
-.responsive-table__bottom-scroll::-webkit-scrollbar-track { background: #edf1f6; border-radius: 5px; }
-.responsive-table__bottom-scroll::-webkit-scrollbar-thumb { background: #a8b3c2; border-radius: 5px; }
-.responsive-table__bottom-scroll::-webkit-scrollbar-thumb:hover { background: #7f8da1; }
+.responsive-table__bottom-scroll::-webkit-scrollbar { height: 8px; }
+.responsive-table__bottom-scroll::-webkit-scrollbar-track { background: transparent; }
+.responsive-table__bottom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+  pointer-events: auto;
+}
+.responsive-table__bottom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.75); }
+
+html[data-theme='dark'] .responsive-table__bottom-scroll {
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+html[data-theme='dark'] .responsive-table__bottom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+}
+html[data-theme='dark'] .responsive-table__bottom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(203, 213, 225, 0.75);
+}
+
 .ant-table-wrapper.responsive-table--enhanced .ant-table-body,
 .ant-table-wrapper.responsive-table--enhanced .ant-table-content {
   overflow-x: auto !important;
   scrollbar-width: thin;
-  scrollbar-color: #a8b3c2 #edf1f6;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
 .ant-table-wrapper.responsive-table--enhanced .ant-table-body::-webkit-scrollbar,
 .ant-table-wrapper.responsive-table--enhanced .ant-table-content::-webkit-scrollbar {
   display: block;
   width: auto;
-  height: 10px;
+  height: 8px;
 }
+.ant-table-wrapper.responsive-table--enhanced .ant-table-body::-webkit-scrollbar-track,
+.ant-table-wrapper.responsive-table--enhanced .ant-table-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ant-table-wrapper.responsive-table--enhanced .ant-table-body::-webkit-scrollbar-thumb,
+.ant-table-wrapper.responsive-table--enhanced .ant-table-content::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.ant-table-wrapper.responsive-table--enhanced .ant-table-body::-webkit-scrollbar-thumb:hover,
+.ant-table-wrapper.responsive-table--enhanced .ant-table-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
 .ant-table-wrapper.responsive-table--floating-scroll-active .ant-table-body,
 .ant-table-wrapper.responsive-table--floating-scroll-active .ant-table-content {
   /* 只隐藏重复的视觉滚动槽，不能改成 overflow:hidden；真实容器仍需响应
@@ -807,6 +894,24 @@ html[data-theme='dark'] .batch-operation-toolbar,
   /* StickyTable 与普通清单共用 ResponsiveTableEnhancer。 */
   overflow-x: auto !important;
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.sticky-table__body .ant-table-body::-webkit-scrollbar,
+.sticky-table__body .ant-table-content::-webkit-scrollbar {
+  height: 8px;
+}
+.sticky-table__body .ant-table-body::-webkit-scrollbar-track,
+.sticky-table__body .ant-table-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sticky-table__body .ant-table-body::-webkit-scrollbar-thumb,
+.sticky-table__body .ant-table-content::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.sticky-table__body .ant-table-body::-webkit-scrollbar-thumb:hover,
+.sticky-table__body .ant-table-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
 }
 .sticky-table__body .ant-table-sticky-holder { z-index: 6; }
 .sortable-table__header-cell { position: relative !important; overflow: visible !important; }
@@ -856,15 +961,19 @@ html[data-theme='dark'] .batch-operation-toolbar,
 html[data-theme='dark'] .sticky-table__body .ant-table-body,
 html[data-theme='dark'] .sticky-table__body .ant-table-content,
 .workbench-c--dark .sticky-table__body .ant-table-body,
-.workbench-c--dark .sticky-table__body .ant-table-content { scrollbar-color: #596779 #252b34; }
+.workbench-c--dark .sticky-table__body .ant-table-content { scrollbar-color: rgba(148, 163, 184, 0.4) transparent; }
 html[data-theme='dark'] .sticky-table__body .ant-table-body::-webkit-scrollbar-track,
 html[data-theme='dark'] .sticky-table__body .ant-table-content::-webkit-scrollbar-track,
 .workbench-c--dark .sticky-table__body .ant-table-body::-webkit-scrollbar-track,
-.workbench-c--dark .sticky-table__body .ant-table-content::-webkit-scrollbar-track { background: #252b34; }
+.workbench-c--dark .sticky-table__body .ant-table-content::-webkit-scrollbar-track { background: transparent; }
 html[data-theme='dark'] .sticky-table__body .ant-table-body::-webkit-scrollbar-thumb,
 html[data-theme='dark'] .sticky-table__body .ant-table-content::-webkit-scrollbar-thumb,
 .workbench-c--dark .sticky-table__body .ant-table-body::-webkit-scrollbar-thumb,
-.workbench-c--dark .sticky-table__body .ant-table-content::-webkit-scrollbar-thumb { background: #596779; }
+.workbench-c--dark .sticky-table__body .ant-table-content::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); }
+html[data-theme='dark'] .sticky-table__body .ant-table-body::-webkit-scrollbar-thumb:hover,
+html[data-theme='dark'] .sticky-table__body .ant-table-content::-webkit-scrollbar-thumb:hover,
+.workbench-c--dark .sticky-table__body .ant-table-body::-webkit-scrollbar-thumb:hover,
+.workbench-c--dark .sticky-table__body .ant-table-content::-webkit-scrollbar-thumb:hover { background: rgba(203, 213, 225, 0.7); }
 html[data-theme='dark'] .sticky-table--freeze-columns .ant-table-cell-fix-left,
 .workbench-c--dark .sticky-table--freeze-columns .ant-table-cell-fix-left { background: #1b2028; }
 html[data-theme='dark'] .sticky-table--freeze-columns .ant-table-tbody > tr:hover > td.ant-table-cell-fix-left,
