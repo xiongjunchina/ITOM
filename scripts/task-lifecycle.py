@@ -101,6 +101,7 @@ def mutate(args: argparse.Namespace, ledger: Ledger) -> None:
         require(data, bool(data["docs_assessed_at"]), "Documentation has not been assessed after acceptance.")
         require(data, not data["root_cause_required"], "Root-cause review is required.")
         data["candidate_number"] += 1; data["candidate_frozen_at"] = now(); data["status"] = "candidate_frozen"
+        data["ci_attempts"] = 0
         event(data, cmd, candidate=data["candidate_number"])
     elif cmd == "ci-start":
         require(data, bool(data["candidate_frozen_at"]), "Freeze a candidate before full CI.")
