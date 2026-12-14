@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Badge,
   Button,
   Card,
   Checkbox,
@@ -26,7 +27,11 @@ import {
   ApartmentOutlined,
   ArrowDownOutlined,
   ArrowUpOutlined,
+  CheckCircleOutlined,
+  ClearOutlined,
+  CloudServerOutlined,
   DeleteOutlined,
+  HddOutlined,
   MinusCircleOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -304,7 +309,18 @@ export default function Cmdb() {
       width: 140,
       fixed: 'left',
       onCell: () => ({ className: 'cell-nowrap' }),
-      render: (v: string, r) => <a onClick={() => openImpact(r)}>{v}</a>,
+      render: (v: string, r) => (
+        <a
+          onClick={() => openImpact(r)}
+          style={{
+            fontFamily: 'var(--font-mono, monospace)',
+            fontWeight: 600,
+            color: '#2563eb',
+          }}
+        >
+          {v}
+        </a>
+      ),
     },
     {
       title: t('itsm.f.name'),
@@ -313,18 +329,34 @@ export default function Cmdb() {
       ellipsis: true,
       render: (v: string, r) => (
         <Space size={4}>
-          {v}
+          <span style={{ fontWeight: 600, color: '#0f172a' }}>{v}</span>
           {r.is_example && <ExampleTag />}
         </Space>
       ),
     },
     { title: t('itsm.f.category'), dataIndex: 'category', width: 120, render: (v: string) => categoryName(v) },
-    { title: t('itsm.f.env'), dataIndex: 'environment', width: 80, render: (v) => (v ? et.ciEnv(v) : '-') },
+    {
+      title: t('itsm.f.env'),
+      dataIndex: 'environment',
+      width: 90,
+      render: (v: string) =>
+        v ? (
+          <Tag color={v === '生产' || v === 'prod' ? 'blue' : 'default'} style={{ borderRadius: 4 }}>
+            {et.ciEnv(v)}
+          </Tag>
+        ) : (
+          '-'
+        ),
+    },
     {
       title: t('common.status'),
       dataIndex: 'status',
-      width: 90,
-      render: (v: string) => <Tag color={CI_STATUS_COLORS[v] ?? 'default'}>{et.ciStatus(v)}</Tag>,
+      width: 100,
+      render: (v: string) => (
+        <Tag color={CI_STATUS_COLORS[v] ?? 'default'} style={{ borderRadius: 10, fontWeight: 500 }}>
+          {et.ciStatus(v)}
+        </Tag>
+      ),
     },
     { title: t('itsm.cmdb.technicalOwner'), dataIndex: 'owner_name', width: 110, render: (v) => v || '-' },
     {
@@ -444,6 +476,20 @@ export default function Cmdb() {
     },
   ];
 
+  const inUseCount = items.filter((i) => i.status === '在用' || i.status === 'in_use').length;
+  const appCount = items.filter((i) => isApplicationCi(i.category)).length;
+  const prodEnvCount = items.filter((i) => i.environment === '生产' || i.environment === 'prod').length;
+
+  const resetAllFilters = () => {
+    setQ('');
+    setCategory('');
+    setStatus(undefined);
+    setEnvironment(undefined);
+    setPage(1);
+  };
+
+  const hasActiveFilters = Boolean(q || category || status || environment);
+
   return (
     <Card
       className="bezel-card"
@@ -463,6 +509,101 @@ export default function Cmdb() {
         )
       }
     >
+      {/* CMDB 资产全景态势胶囊条 */}
+      <div className="ticket-stats-strip" style={{ marginBottom: 16 }}>
+        <div
+          className="ticket-stat-chip"
+          onClick={resetAllFilters}
+          style={{
+            cursor: 'pointer',
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            border: !hasActiveFilters ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+            background: !hasActiveFilters ? '#f0f7ff' : '#ffffff',
+            boxShadow: !hasActiveFilters ? '0 2px 8px rgba(37, 99, 235, 0.12)' : undefined,
+          }}
+          title="点击查看全量配置资产"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="ticket-stat-chip__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <HddOutlined style={{ color: '#2563eb' }} />
+              全量配置项 (CI)
+            </span>
+            {!hasActiveFilters && <Badge status="processing" color="#2563eb" />}
+          </div>
+          <div className="ticket-stat-chip__value font-mono">{total}</div>
+          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 1 }}>纳入中枢管理的全部资产</div>
+        </div>
+
+        <div
+          className="ticket-stat-chip"
+          onClick={() => {
+            setStatus(status === '在用' ? undefined : '在用');
+            setPage(1);
+          }}
+          style={{
+            cursor: 'pointer',
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            border: status === '在用' ? '1.5px solid #10b981' : '1px solid #e2e8f0',
+            background: status === '在用' ? '#f0fdf4' : '#ffffff',
+            boxShadow: status === '在用' ? '0 2px 8px rgba(16, 185, 129, 0.12)' : undefined,
+          }}
+          title="点击快速筛选生产在用配置项"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="ticket-stat-chip__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#059669' }}>
+              <CheckCircleOutlined />
+              当前页在用资产
+            </span>
+            {status === '在用' && <Badge status="processing" color="#10b981" />}
+          </div>
+          <div className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+            {inUseCount}
+          </div>
+          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 1 }}>在线运行与服务承载</div>
+        </div>
+
+        <div
+          className="ticket-stat-chip"
+          onClick={() => {
+            setEnvironment(environment === '生产' ? undefined : '生产');
+            setPage(1);
+          }}
+          style={{
+            cursor: 'pointer',
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            border: environment === '生产' ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+            background: environment === '生产' ? '#f0f7ff' : '#ffffff',
+            boxShadow: environment === '生产' ? '0 2px 8px rgba(37, 99, 235, 0.12)' : undefined,
+          }}
+          title="点击快速筛选核心生产环境"
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="ticket-stat-chip__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#2563eb' }}>
+              <CloudServerOutlined />
+              生产环境部署 (Prod)
+            </span>
+            {environment === '生产' && <Badge status="processing" color="#2563eb" />}
+          </div>
+          <div className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+            {prodEnvCount}
+          </div>
+          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 1 }}>高保高可用生产节点</div>
+        </div>
+
+        <div className="ticket-stat-chip">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span className="ticket-stat-chip__label" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <ApartmentOutlined style={{ color: '#7c3aed' }} />
+              业务应用与系统服务
+            </span>
+          </div>
+          <div className="ticket-stat-chip__value font-mono" style={{ color: '#7c3aed' }}>
+            {appCount}
+          </div>
+          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 1 }}>应用级拓扑与影响中枢</div>
+        </div>
+      </div>
+
       <Tabs
         activeKey={category}
         onChange={(k) => {
@@ -475,11 +616,13 @@ export default function Cmdb() {
         ]}
       />
 
-      <div className="ticket-filter-bar">
-        <Space wrap size={10}>
+      <div className="ticket-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+        <Space wrap size={10} style={{ alignItems: 'center' }}>
           <Input.Search
             placeholder={t('itsm.cmdb.searchPlaceholder')}
             allowClear
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
             style={{ width: 220 }}
             onSearch={(v) => {
               setPage(1);
@@ -489,7 +632,7 @@ export default function Cmdb() {
           <Select
             placeholder={t('common.status')}
             allowClear
-            style={{ width: 110 }}
+            style={{ width: 120 }}
             value={status}
             onChange={(v) => {
               setPage(1);
@@ -500,7 +643,7 @@ export default function Cmdb() {
           <Select
             placeholder={t('itsm.f.env')}
             allowClear
-            style={{ width: 110 }}
+            style={{ width: 120 }}
             value={environment}
             onChange={(v) => {
               setPage(1);
@@ -508,6 +651,17 @@ export default function Cmdb() {
             }}
             options={CI_ENV_OPTIONS.map((s) => ({ value: s, label: et.ciEnv(s) }))}
           />
+          {hasActiveFilters && (
+            <Button
+              type="link"
+              size="small"
+              icon={<ClearOutlined />}
+              onClick={resetAllFilters}
+              style={{ color: '#ef4444', padding: '0 4px' }}
+            >
+              清除筛选
+            </Button>
+          )}
           <Button icon={<ReloadOutlined />} onClick={() => void load()}>
             {t('common.refresh')}
           </Button>

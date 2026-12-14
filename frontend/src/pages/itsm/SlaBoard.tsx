@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Badge,
   Button,
   Card,
   Col,
   Input,
   InputNumber,
+  Progress,
   Row,
   Space,
-  Statistic,
   Switch,
   Tabs,
   Tag,
@@ -17,7 +18,13 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import Table from '../../components/SortableTable';
-import { SaveOutlined } from '@ant-design/icons';
+import {
+  AlertOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  SaveOutlined,
+  ThunderboltOutlined,
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { api } from '../../api/client';
 import { useAuthStore, hasAnyRole } from '../../stores/auth';
@@ -222,27 +229,67 @@ export default function SlaBoard() {
   };
 
   const warningColumns: ColumnsType<WarningTicket> = [
-    { title: t('itsm.f.code'), dataIndex: 'ticket_code', width: 140, onCell: () => ({ className: 'cell-nowrap' }) },
-    { title: t('itsm.f.title'), dataIndex: 'title', width: 360, ellipsis: true },
+    {
+      title: t('itsm.f.code'),
+      dataIndex: 'ticket_code', width: 140,
+      onCell: () => ({ className: 'cell-nowrap' }),
+      render: (v: string) => (
+        <span
+          style={{
+            fontFamily: 'var(--font-mono, monospace)',
+            fontWeight: 600,
+            color: '#2563eb',
+          }}
+        >
+          {v}
+        </span>
+      ),
+    },
+    {
+      title: t('itsm.f.title'),
+      dataIndex: 'title', width: 360, ellipsis: true,
+      render: (v: string) => <span style={{ fontWeight: 500, color: '#0f172a' }}>{v}</span>,
+    },
     {
       title: t('itsm.f.priority'),
       dataIndex: 'priority',
       width: 90,
-      render: (v: TicketPriority) => <Tag color={PRIORITY_COLORS[v]}>{v}</Tag>,
+      render: (v: TicketPriority) => (
+        <Tag color={PRIORITY_COLORS[v]} style={{ fontWeight: 600, borderRadius: 4 }}>
+          {v}
+        </Tag>
+      ),
     },
-    { title: t('common.status'), dataIndex: 'status', width: 110 },
+    {
+      title: t('common.status'),
+      dataIndex: 'status',
+      width: 110,
+      render: (v: string) => <Badge status="processing" text={v} />,
+    },
     {
       title: t('itsm.f.submittedAt'),
       dataIndex: 'submitted_at',
       width: 150,
       onCell: () => ({ className: 'cell-nowrap' }),
-      render: (v: string) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm') : '-'),
+      render: (v: string) => (
+        <span style={{ fontFamily: 'monospace', color: '#64748b', fontSize: 12 }}>
+          {v ? dayjs(v).format('YYYY-MM-DD HH:mm') : '-'}
+        </span>
+      ),
     },
     {
       title: t('itsm.sla.resolutionTargetH'),
       dataIndex: 'sla_resolution_hours',
       width: 130,
-      render: (v: number | null) => v ?? '-',
+      render: (v: number | null) =>
+        v != null ? (
+          <span style={{ fontFamily: 'monospace', color: '#dc2626', fontWeight: 600 }}>
+            <ClockCircleOutlined style={{ marginRight: 4 }} />
+            限时 {v}h
+          </span>
+        ) : (
+          '-'
+        ),
     },
   ];
 
@@ -299,48 +346,139 @@ export default function SlaBoard() {
   const boardTab = (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card
+        className="bezel-card"
         title={
-          <span>
-            {t('itsm.sla.monthlyRate')}
-            {board?.month && (
-              <Typography.Text type="secondary" style={{ marginLeft: 8, fontWeight: 'normal' }}>
-                （{board.month}）
-              </Typography.Text>
-            )}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <Space size={8}>
+              <ThunderboltOutlined style={{ color: '#2563eb' }} />
+              <span style={{ fontWeight: 600 }}>{t('itsm.sla.monthlyRate')}</span>
+              {board?.month && (
+                <Tag color="blue" style={{ borderRadius: 10, margin: 0, fontWeight: 500 }}>
+                  {board.month}
+                </Tag>
+              )}
+            </Space>
+            <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 'normal' }}>
+              考核基线指标：全级 SLA 达成率目标 ≥ 95%
+            </Typography.Text>
+          </div>
         }
         loading={boardLoading}
       >
-        <Row gutter={16}>
+        <Row gutter={[16, 16]}>
           {PRIORITIES.map((p) => {
             const stat = board?.by_priority?.[p];
+            const rate = stat?.rate;
+            const isMet = rate != null && rate >= 95;
+            const isWarning = rate != null && rate >= 90 && rate < 95;
+            const isDanger = rate != null && rate < 90;
+            const statusColor = isDanger ? '#ef4444' : isWarning ? '#f59e0b' : '#10b981';
+            const priorityDesc =
+              p === 'P1'
+                ? '极高危紧急响应'
+                : p === 'P2'
+                ? '高优先级保障'
+                : p === 'P3'
+                ? '一般常规支持'
+                : '低优咨询答疑';
+
             return (
-              <Col xs={12} md={6} key={p}>
-                <Card size="small">
-                  <Statistic
-                    title={
-                      <Space>
-                        <Tag color={PRIORITY_COLORS[p]}>{p}</Tag>
-                        {t('itsm.sla.rate')}
-                      </Space>
-                    }
-                    value={stat?.rate ?? '-'}
-                    suffix={stat?.rate != null ? '%' : undefined}
-                    valueStyle={
-                      stat?.rate != null && stat.rate < 90 ? { color: '#cf1322' } : undefined
-                    }
+              <Col xs={24} sm={12} lg={6} key={p}>
+                <div
+                  style={{
+                    background: '#ffffff',
+                    border: `1.5px solid ${isDanger ? '#fecaca' : isWarning ? '#fde68a' : '#e2e8f0'}`,
+                    borderRadius: 12,
+                    padding: '16px',
+                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)',
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <Space size={6}>
+                      <Tag color={PRIORITY_COLORS[p]} style={{ fontWeight: 700, borderRadius: 4, margin: 0 }}>
+                        {p}
+                      </Tag>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
+                        {priorityDesc}
+                      </span>
+                    </Space>
+                    {rate != null ? (
+                      <Tag
+                        color={isDanger ? 'error' : isWarning ? 'warning' : 'success'}
+                        style={{ borderRadius: 10, margin: 0, fontWeight: 600 }}
+                      >
+                        {isMet ? '达标 95%+' : isWarning ? '临界预警' : '履约告警'}
+                      </Tag>
+                    ) : (
+                      <Tag style={{ borderRadius: 10, margin: 0 }}>无样本</Tag>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 8 }}>
+                    <span
+                      style={{
+                        fontSize: 28,
+                        fontWeight: 800,
+                        fontFamily: 'monospace',
+                        color: statusColor,
+                        lineHeight: 1,
+                      }}
+                    >
+                      {rate != null ? `${rate}%` : '-'}
+                    </span>
+                    <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                      / 目标 95%
+                    </span>
+                  </div>
+
+                  <Progress
+                    percent={rate ?? 0}
+                    showInfo={false}
+                    size="small"
+                    strokeColor={statusColor}
+                    trailColor="#f1f5f9"
+                    style={{ marginBottom: 10 }}
                   />
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {t('itsm.sla.resolvedMet', { resolved: stat?.resolved ?? 0, met: stat?.met ?? 0 })}
-                  </Typography.Text>
-                </Card>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: 12,
+                      color: '#64748b',
+                      borderTop: '1px solid #f1f5f9',
+                      paddingTop: 8,
+                    }}
+                  >
+                    <span>已解决: <strong style={{ color: '#0f172a' }}>{stat?.resolved ?? 0}</strong></span>
+                    <span>按时达成: <strong style={{ color: statusColor }}>{stat?.met ?? 0}</strong></span>
+                  </div>
+                </div>
               </Col>
             );
           })}
         </Row>
       </Card>
 
-      <Card title={t('itsm.sla.warnCard')}>
+      <Card
+        className="bezel-card"
+        title={
+          <Space size={8}>
+            <AlertOutlined style={{ color: '#ef4444' }} />
+            <span style={{ fontWeight: 600 }}>{t('itsm.sla.warnCard')}</span>
+            {board?.warning_tickets && board.warning_tickets.length > 0 ? (
+              <Tag color="error" style={{ borderRadius: 10, fontWeight: 600 }}>
+                {board.warning_tickets.length} 单紧迫预警
+              </Tag>
+            ) : (
+              <Tag color="success" style={{ borderRadius: 10 }}>
+                当前无超时预警
+              </Tag>
+            )}
+          </Space>
+        }
+      >
         <Table<WarningTicket>
           rowKey="id"
           loading={boardLoading}
@@ -358,7 +496,13 @@ export default function SlaBoard() {
       </Card>
 
       <Card
-        title={t('itsm.sla.policyCard')}
+        className="bezel-card"
+        title={
+          <Space size={8}>
+            <CheckCircleOutlined style={{ color: '#10b981' }} />
+            <span style={{ fontWeight: 600 }}>{t('itsm.sla.policyCard')}</span>
+          </Space>
+        }
         extra={
           isAdmin && (
             <Button
