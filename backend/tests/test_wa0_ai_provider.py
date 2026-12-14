@@ -1703,6 +1703,9 @@ def test_audit_failure_during_cancellation_never_masks_cancel_or_attempts_fallba
 
         assert first.kind == "text_delta"
         assert fallback_calls == 0
+        audit_deadline = time.monotonic() + 2.0
+        while time.monotonic() < audit_deadline and not (failing_session.rollback_called and failing_session.close_called):
+            time.sleep(0.01)
         assert failing_session.rollback_called is True
         assert failing_session.close_called is True
         assert db.query(AiProviderCall).filter(
