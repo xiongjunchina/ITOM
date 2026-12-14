@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Badge,
@@ -389,9 +389,33 @@ function ProjectList() {
       : []),
   ];
 
+  const activeCount = useMemo(() => items.filter((r) => r.status === 'active').length, [items]);
+  const greenHealthCount = useMemo(() => items.filter((r) => r.health === 'green').length, [items]);
+  const riskOrOverdueCount = useMemo(() => items.filter((r) => r.health === 'red' || r.health === 'yellow' || (r.milestone_overdue ?? 0) > 0).length, [items]);
+
   return (
     <>
-      <Space wrap style={{ marginBottom: 16, width: '100%', justifyContent: 'space-between' }}>
+      {/* 核心指标统计条 */}
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>全部项目总数</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{total}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#2563eb', fontWeight: 600 }}>实施进行中</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#2563eb', marginTop: 2 }}>{activeCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#10b981', fontWeight: 600 }}>健康推进正常 (绿色)</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#10b981', marginTop: 2 }}>{greenHealthCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: riskOrOverdueCount > 0 ? '#ef4444' : '#64748b', fontWeight: 600 }}>存在风险 / 里程碑逾期</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: riskOrOverdueCount > 0 ? '#ef4444' : '#0f172a', marginTop: 2 }}>{riskOrOverdueCount}</div>
+        </div>
+      </div>
+
+      <div className="ticket-filter-bar">
         <Space wrap>
           <Input.Search
             placeholder={t('proj.searchPlaceholder')}
@@ -456,7 +480,7 @@ function ProjectList() {
             </Button>
           </Space>
         )}
-      </Space>
+      </div>
 
       <Table<ProjectRow>
         rowKey="id"
@@ -814,7 +838,7 @@ function PortfolioPane() {
 export default function Projects({ pane }: { pane: 'list' | 'portfolios' }) {
   const t = useT();
   return (
-    <Card title={t(pane === 'portfolios' ? 'proj.tab.portfolios' : 'proj.tab.list')}>
+    <Card className="bezel-card" title={t(pane === 'portfolios' ? 'proj.tab.portfolios' : 'proj.tab.list')}>
       {pane === 'list' && <DocumentTypeHint documentType="project" />}
       {pane === 'portfolios' ? <PortfolioPane /> : <ProjectList />}
     </Card>

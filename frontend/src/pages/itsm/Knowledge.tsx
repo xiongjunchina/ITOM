@@ -167,6 +167,7 @@ export default function Knowledge() {
 
   return (
     <Card
+      className="bezel-card"
       title={t('itsm.kb.title')}
       extra={
         <Button type="primary" icon={<EditOutlined />} onClick={() => navigate('/itsm/knowledge/new')}>
@@ -174,44 +175,49 @@ export default function Knowledge() {
         </Button>
       }
     >
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          placeholder={t('itsm.kb.searchPlaceholder')}
-          allowClear
-          style={{ width: 240 }}
-          onSearch={(v) => {
-            setPage(1);
-            setQ(v);
-          }}
-        />
-        <Select
-          placeholder={t('common.status')}
-          allowClear
-          style={{ width: 120 }}
-          value={status}
-          onChange={(v) => {
-            setPage(1);
-            setStatus(v);
-          }}
-          options={[
-            { value: 'published', label: t('itsm.kb.published') },
-            { value: 'draft', label: t('itsm.kb.draft') },
-          ]}
-        />
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-          {t('common.refresh')}
-        </Button>
-        <Upload
-          accept=".docx,.md,.markdown,.html,.htm,.txt"
-          showUploadList={false}
-          customRequest={importDocRequest}
-          disabled={importing}
-        >
-          <Button icon={<ImportOutlined />} loading={importing}>
-            {t('itsm.kb.importDoc')}
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Input.Search
+            placeholder={t('itsm.kb.searchPlaceholder')}
+            allowClear
+            style={{ width: 240 }}
+            onSearch={(v) => {
+              setPage(1);
+              setQ(v);
+            }}
+          />
+          <Select
+            placeholder={t('common.status')}
+            allowClear
+            style={{ width: 120 }}
+            value={status}
+            onChange={(v) => {
+              setPage(1);
+              setStatus(v);
+            }}
+            options={[
+              { value: 'published', label: t('itsm.kb.published') },
+              { value: 'draft', label: t('itsm.kb.draft') },
+            ]}
+          />
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+            {t('common.refresh')}
           </Button>
-        </Upload>
-      </Space>
+          <Upload
+            accept=".docx,.md,.markdown,.html,.htm,.txt"
+            showUploadList={false}
+            customRequest={importDocRequest}
+            disabled={importing}
+          >
+            <Button icon={<ImportOutlined />} loading={importing}>
+              {t('itsm.kb.importDoc')}
+            </Button>
+          </Upload>
+        </Space>
+        <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+          共 {total} 篇知识文档
+        </span>
+      </div>
 
       <Table<KnowledgeRow>
         rowKey="id"

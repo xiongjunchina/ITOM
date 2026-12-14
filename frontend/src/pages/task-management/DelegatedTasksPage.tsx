@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Button,
+  Card,
   DatePicker,
   Empty,
   Form,
@@ -244,7 +245,17 @@ export default function DelegatedTasksPage() {
     { title: t('task.taskType'), dataIndex: 'task_type', width: 110 },
     { title: t('task.assignee'), dataIndex: 'assignee_name', width: 110, render: (v) => v || '-' },
     { title: t('task.registrar'), dataIndex: 'registrar_name', width: 110, render: (v) => v || '-' },
-    { title: t('task.priority'), dataIndex: 'priority', width: 90, render: (v: TicketPriority) => <Tag color={PRIORITY_COLORS[v]}>{v}</Tag> },
+    {
+      title: t('task.priority'),
+      dataIndex: 'priority',
+      width: 90,
+      onCell: () => ({ className: 'cell-nowrap' }),
+      render: (v: TicketPriority) => (
+        <Tag color={PRIORITY_COLORS[v]} className="priority-pill" style={{ whiteSpace: 'nowrap' }}>
+          {v}
+        </Tag>
+      ),
+    },
     { title: t('common.status'), dataIndex: 'status', width: 90, render: (v) => <Tag>{v}</Tag> },
     { title: t('task.planDate'), dataIndex: 'plan_date', width: 120, render: (v) => v || '-' },
     { title: t('task.progress.latest'), dataIndex: 'latest_progress', width: 220, ellipsis: true, render: (v: WorkTaskRow['latest_progress']) => v?.comment || '-' },
@@ -279,14 +290,56 @@ export default function DelegatedTasksPage() {
     }] : [];
   });
 
+  const delegatedStats = useMemo(() => {
+    const total = rows.length;
+    const active = rows.filter((r) => r.status === '排期' || r.status === '执行').length;
+    const pending = rows.filter((r) => r.status === '登记').length;
+    const closed = rows.filter((r) => r.status === '关闭' || r.status === '中止').length;
+    return { total, active, pending, closed };
+  }, [rows]);
+
   return (
-    <div>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select allowClear style={{ width: 140 }} placeholder={t('task.filter.status')} value={status} onChange={setStatus} options={STATUSES.map((v) => ({ value: v, label: v }))} />
-        <span>{t('task.filter.onlyMine')} <Switch checked={mineOnly} onChange={setMineOnly} /></span>
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>{t('common.refresh')}</Button>
-        <Button className="task-register-hitbox" type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('task.register')}</Button>
-      </Space>
+    <Card className="bezel-card" title={t('menu./task-management/delegated')}>
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">全部委派任务</span>
+          <span className="ticket-stat-chip__value font-mono">{delegatedStats.total}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">执行与排期中</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+            {delegatedStats.active}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">待确认登记</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#64748b' }}>
+            {delegatedStats.pending}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">已完成 / 关闭</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+            {delegatedStats.closed}
+          </span>
+        </div>
+      </div>
+
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Select allowClear style={{ width: 140 }} placeholder={t('task.filter.status')} value={status} onChange={setStatus} options={STATUSES.map((v) => ({ value: v, label: v }))} />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#475569' }}>
+            {t('task.filter.onlyMine')} <Switch size="small" checked={mineOnly} onChange={setMineOnly} />
+          </span>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>{t('common.refresh')}</Button>
+        </Space>
+        <Space size={8}>
+          <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+            共 {rows.length} 条任务
+          </span>
+          <Button className="task-register-hitbox" type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('task.register')}</Button>
+        </Space>
+      </div>
       <BatchDeleteToolbar
         endpoint="/task-management/work-tasks/batch-delete"
         selectedIds={deletableSelectedIds}
@@ -384,6 +437,6 @@ export default function DelegatedTasksPage() {
           <Form.Item name="comment" label={t('task.progress.comment')} rules={[{ required: true, message: t('task.progress.commentRequired') }]}><Input.TextArea rows={4} maxLength={2000} /></Form.Item>
         </Form>
       </Modal>
-    </div>
+    </Card>
   );
 }

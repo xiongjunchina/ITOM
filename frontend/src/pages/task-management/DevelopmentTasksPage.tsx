@@ -12,7 +12,7 @@ export default function DevelopmentTasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const active = resolveDevelopmentTaskTab(searchParams.get('tab'));
   return (
-    <Card title={t('menu./task-management/development')}>
+    <Card className="bezel-card" title={t('menu./task-management/development')}>
       <Tabs
         activeKey={active}
         onChange={(key) => setSearchParams({ tab: key })}

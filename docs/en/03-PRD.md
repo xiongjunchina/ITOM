@@ -708,6 +708,9 @@ Task 8C Round 1 makes a valid raw confirmation token and a non-null, parseable e
 3. **Ticket Center Metrics Strip (`ticket-stats-strip`)**: Introduce quick metric chips above ticket filters summarizing total tickets, in-progress items, critical incidents (P1/P2), and SLA resolution compliance rate.
 4. **Project Detail Updates & Risk Matrix Bidirectional Filtering**: Rename latest updates to "动态" with date-boundary multi-line display; empower risk matrix with "Open Risks" vs. "All Risks" scope switcher, promote risk status column next to title, and support interactive cell click-to-filter drilldown.
 5. **Dual-Column Requirement Detail Cockpit (`cockpit-shell`)**: 70% primary canvas for business context and workflow progression + 30% sticky action rail for instant status transitions, key personnel, and rapid actions, drastically cutting vertical scroll fatigue.
+6. **Task Management & Bug Tracking Modernization**: Development tasks (requirement tasks, bug fixes, project tasks) and delegated tasks fully adopt `bezel-card` containers, `ticket-stats-strip` pulse headers, and `ticket-filter-bar` search bars with single-line priority pills.
+7. **ITSM Problem, CMDB & Knowledge Alignment**: Problem Management integrates 4-dimension metric strip (Total, Investigating, Known Error, Resolved/Closed); CMDB and Knowledge Base unify search filter bars and double-bezel card styling.
+8. **Dashboard Command Center Pulse**: Replaced neon rainbow widgets with industrial Slate tones and functional highlights; introduced top global pulse metrics strip for active projects, open tickets, implementing requirements, and pending tasks.
 
 **Task 8C Round 2**: the shared browser expiry parser requires an explicit `Z`, RFC 3339-shaped, calendar-valid timestamp. JavaScript-normalized invalid day/month/hour values fail closed before an action can become `prepared`; valid leap days and fractional-second UTC values remain accepted.
 

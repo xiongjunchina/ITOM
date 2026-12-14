@@ -222,7 +222,17 @@ export default function ProjectDevelopmentTasksPage() {
     { title: t('task.project.project'), key: 'project', width: 220, render: (_, row) => `${row.project_code || ''} ${row.project_name || ''}`.trim() || '-' },
     { title: t('task.project.wbs'), key: 'wbs', width: 200, render: (_, row) => row.wbs_task_id ? `${row.wbs_code || ''} ${row.wbs_name || ''}`.trim() : '-' },
     { title: t('task.assignee'), dataIndex: 'assignee_name', width: 110, render: (value) => value || '-' },
-    { title: t('task.priority'), dataIndex: 'priority', width: 80, render: (value: TicketPriority) => <Tag color={PRIORITY_COLORS[value]}>{value}</Tag> },
+    {
+      title: t('task.priority'),
+      dataIndex: 'priority',
+      width: 80,
+      onCell: () => ({ className: 'cell-nowrap' }),
+      render: (value: TicketPriority) => (
+        <Tag color={PRIORITY_COLORS[value]} className="priority-pill" style={{ whiteSpace: 'nowrap' }}>
+          {value}
+        </Tag>
+      ),
+    },
     { title: t('task.status'), dataIndex: 'status', width: 110, render: (value) => <Tag>{value}</Tag> },
     { title: t('task.planDate'), dataIndex: 'plan_date', width: 115, render: (value) => value || '-' },
     {
@@ -239,13 +249,54 @@ export default function ProjectDevelopmentTasksPage() {
     },
   ], [t]);
 
-  return <div>
-    <Space wrap style={{ marginBottom: 16 }}>
-      <Select allowClear style={{ width: 140 }} placeholder={t('task.filter.status')} value={status} onChange={setStatus} options={STATUSES.map((value) => ({ value, label: value }))} />
-      <span>{t('task.filter.onlyMine')} <Switch checked={mineOnly} onChange={setMineOnly} /></span>
-      <Button icon={<ReloadOutlined />} onClick={() => void load()}>{t('common.refresh')}</Button>
-      <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>{t('task.register')}</Button>
-    </Space>
+  const projTaskStats = useMemo(() => {
+    const total = rows.length;
+    const doing = rows.filter((r) => r.status === '进行中').length;
+    const pending = rows.filter((r) => r.status === '待处理').length;
+    const done = rows.filter((r) => r.status === '已完成').length;
+    return { total, doing, pending, done };
+  }, [rows]);
+
+  return <div className="bezel-card" style={{ padding: 16 }}>
+    <div className="ticket-stats-strip">
+      <div className="ticket-stat-chip">
+        <span className="ticket-stat-chip__label">全部项目任务</span>
+        <span className="ticket-stat-chip__value font-mono">{projTaskStats.total}</span>
+      </div>
+      <div className="ticket-stat-chip">
+        <span className="ticket-stat-chip__label">进行中</span>
+        <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+          {projTaskStats.doing}
+        </span>
+      </div>
+      <div className="ticket-stat-chip">
+        <span className="ticket-stat-chip__label">待处理</span>
+        <span className="ticket-stat-chip__value font-mono" style={{ color: '#64748b' }}>
+          {projTaskStats.pending}
+        </span>
+      </div>
+      <div className="ticket-stat-chip">
+        <span className="ticket-stat-chip__label">已完成</span>
+        <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+          {projTaskStats.done}
+        </span>
+      </div>
+    </div>
+    <div className="ticket-filter-bar">
+      <Space wrap size={10}>
+        <Select allowClear style={{ width: 140 }} placeholder={t('task.filter.status')} value={status} onChange={setStatus} options={STATUSES.map((value) => ({ value, label: value }))} />
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#475569' }}>
+          {t('task.filter.onlyMine')} <Switch size="small" checked={mineOnly} onChange={setMineOnly} />
+        </span>
+        <Button icon={<ReloadOutlined />} onClick={() => void load()}>{t('common.refresh')}</Button>
+      </Space>
+      <Space size={8}>
+        <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+          共 {rows.length} 条任务
+        </span>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => void openCreate()}>{t('task.register')}</Button>
+      </Space>
+    </div>
     <BatchDeleteToolbar
       endpoint="/task-management/project-tasks/batch-delete"
       selectedIds={selectedIds}

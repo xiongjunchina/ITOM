@@ -180,6 +180,53 @@ html[data-theme='dark'] .cockpit-side-descriptions .ant-descriptions-item-label 
   white-space: nowrap;
 }
 
+/* 垂直极简流转时间轴（4 步节点） */
+.cockpit-timeline {
+  position: relative;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cockpit-timeline::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.cockpit-timeline__item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.cockpit-timeline__dot {
+  position: absolute;
+  left: -20px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.cockpit-timeline__dot--active {
+  background: #2563eb;
+  box-shadow: 0 0 0 4px #dbeafe;
+}
+
+.cockpit-timeline__dot--finish {
+  background: #10b981;
+}
+
 html[data-theme='dark'] body,
 html[data-theme='dark'] #root {
   background: #141414;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Button,
@@ -337,36 +337,76 @@ export default function ActiveTaskList() {
       : []),
   ];
 
+  const taskStats = useMemo(() => {
+    const total = rows.length;
+    const inProgress = rows.filter((r) => r.status === '进行中').length;
+    const pending = rows.filter((r) => r.status === '待处理').length;
+    const done = rows.filter((r) => r.status === '已完成').length;
+    return { total, inProgress, pending, done };
+  }, [rows]);
+
   return (
-    <div>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select
-          placeholder={t('req.filter.taskStatus')}
-          allowClear
-          style={{ width: 140 }}
-          value={status}
-          onChange={(v) => setStatus(v)}
-          options={REQ_TASK_STATUSES.map((s) => ({ value: s, label: et.reqTaskStatus(s) }))}
-        />
-        <span>
-          {t('req.filter.onlyMine')} <Switch checked={mineOnly} onChange={(v) => setMineOnly(v)} />
-        </span>
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-          {t('common.refresh')}
-        </Button>
-        {canMaintainDevelopmentTasks && (
-          <>
-            <ImportButtons
-              templateUrl="/requirements/tasks/template"
-              importUrl="/requirements/tasks/import"
-              onDone={() => void load()}
-            />
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => void openAdd()}>
-              {t('req.activeTask.add')}
-            </Button>
-          </>
-        )}
-      </Space>
+    <div className="bezel-card" style={{ padding: 16 }}>
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">全部任务</span>
+          <span className="ticket-stat-chip__value font-mono">{taskStats.total}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">进行中</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+            {taskStats.inProgress}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">待排期 / 待处理</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#64748b' }}>
+            {taskStats.pending}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">已完成</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+            {taskStats.done}
+          </span>
+        </div>
+      </div>
+
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Select
+            placeholder={t('req.filter.taskStatus')}
+            allowClear
+            style={{ width: 140 }}
+            value={status}
+            onChange={(v) => setStatus(v)}
+            options={REQ_TASK_STATUSES.map((s) => ({ value: s, label: et.reqTaskStatus(s) }))}
+          />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#475569' }}>
+            {t('req.filter.onlyMine')} <Switch size="small" checked={mineOnly} onChange={(v) => setMineOnly(v)} />
+          </span>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+            {t('common.refresh')}
+          </Button>
+        </Space>
+        <Space size={8}>
+          <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+            共 {rows.length} 条任务
+          </span>
+          {canMaintainDevelopmentTasks && (
+            <>
+              <ImportButtons
+                templateUrl="/requirements/tasks/template"
+                importUrl="/requirements/tasks/import"
+                onDone={() => void load()}
+              />
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => void openAdd()}>
+                {t('req.activeTask.add')}
+              </Button>
+            </>
+          )}
+        </Space>
+      </div>
 
       <BatchDeleteToolbar
         endpoint="/requirements/tasks/batch-delete"

@@ -2050,8 +2050,8 @@ export default function ProjectDetail() {
         title={
           <Space size={8}>
             <span>{t('proj.riskList')}</span>
-            <Tag color="default" style={{ margin: 0 }}>
-              {filteredRisks.length} 项
+            <Tag color={riskScope === 'open' ? 'blue' : riskScope === 'closed' ? 'default' : 'purple'} style={{ margin: 0 }}>
+              {riskScope === 'open' ? `开放风险 ${filteredRisks.length} 项` : riskScope === 'closed' ? `已关闭 ${filteredRisks.length} 项` : `全部风险 ${filteredRisks.length} 项`}
             </Tag>
           </Space>
         }

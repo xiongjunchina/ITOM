@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Tag, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -158,7 +158,12 @@ export default function Problems() {
       title: t('itsm.f.priority'),
       dataIndex: 'priority',
       width: 90,
-      render: (v: TicketPriority) => <Tag color={PRIORITY_COLORS[v]}>{v}</Tag>,
+      onCell: () => ({ className: 'cell-nowrap' }),
+      render: (v: TicketPriority) => (
+        <Tag color={PRIORITY_COLORS[v]} className="priority-pill" style={{ whiteSpace: 'nowrap' }}>
+          {v}
+        </Tag>
+      ),
     },
     {
       title: t('common.status'),
@@ -217,8 +222,17 @@ export default function Problems() {
       : []),
   ];
 
+  const problemStats = useMemo(() => {
+    const totalCount = total;
+    const investigating = items.filter((r) => r.status === 'investigating' || r.status === 'logged').length;
+    const knownError = items.filter((r) => r.status === 'known_error').length;
+    const resolved = items.filter((r) => r.status === 'resolved' || r.status === 'closed').length;
+    return { totalCount, investigating, knownError, resolved };
+  }, [items, total]);
+
   return (
     <Card
+      className="bezel-card"
       title={t('itsm.problem.title')}
       extra={
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
@@ -227,53 +241,83 @@ export default function Problems() {
       }
     >
       <DocumentTypeHint documentType="problem" />
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          placeholder={t('itsm.searchCodeTitle')}
-          allowClear
-          style={{ width: 220 }}
-          onSearch={(v) => {
-            setPage(1);
-            setQ(v);
-          }}
-        />
-        <Select
-          placeholder={t('common.status')}
-          allowClear
-          style={{ width: 130 }}
-          value={status}
-          onChange={(v) => {
-            setPage(1);
-            setStatus(v);
-          }}
-          options={Object.keys(PROBLEM_STATUS_LABELS).map((value) => ({ value, label: et.problemStatus(value) }))}
-        />
-        <Select
-          placeholder={t('itsm.f.priority')}
-          allowClear
-          style={{ width: 110 }}
-          value={priority}
-          onChange={(v) => {
-            setPage(1);
-            setPriority(v);
-          }}
-          options={(['P1', 'P2', 'P3', 'P4'] as TicketPriority[]).map((p) => ({ value: p, label: p }))}
-        />
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-          {t('common.refresh')}
-        </Button>
-        {(canDelete || items.some((item) => item.can_delete)) && (
-          <BatchDeleteToolbar
-            endpoint="/problems/batch-delete"
-            entityName="问题单"
-            selectedIds={selectedIds}
-            onCompleted={() => {
-              setSelectedIds([]);
-              void load();
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">全部问题单</span>
+          <span className="ticket-stat-chip__value font-mono">{problemStats.totalCount}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">根因调查中</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+            {problemStats.investigating}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">已知错误库</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#f59e0b' }}>
+            {problemStats.knownError}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">根因已解决 / 关闭</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+            {problemStats.resolved}
+          </span>
+        </div>
+      </div>
+
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Input.Search
+            placeholder={t('itsm.searchCodeTitle')}
+            allowClear
+            style={{ width: 220 }}
+            onSearch={(v) => {
+              setPage(1);
+              setQ(v);
             }}
           />
-        )}
-      </Space>
+          <Select
+            placeholder={t('common.status')}
+            allowClear
+            style={{ width: 130 }}
+            value={status}
+            onChange={(v) => {
+              setPage(1);
+              setStatus(v);
+            }}
+            options={Object.keys(PROBLEM_STATUS_LABELS).map((value) => ({ value, label: et.problemStatus(value) }))}
+          />
+          <Select
+            placeholder={t('itsm.f.priority')}
+            allowClear
+            style={{ width: 110 }}
+            value={priority}
+            onChange={(v) => {
+              setPage(1);
+              setPriority(v);
+            }}
+            options={(['P1', 'P2', 'P3', 'P4'] as TicketPriority[]).map((p) => ({ value: p, label: p }))}
+          />
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+            {t('common.refresh')}
+          </Button>
+          {(canDelete || items.some((item) => item.can_delete)) && (
+            <BatchDeleteToolbar
+              endpoint="/problems/batch-delete"
+              entityName="问题单"
+              selectedIds={selectedIds}
+              onCompleted={() => {
+                setSelectedIds([]);
+                void load();
+              }}
+            />
+          )}
+        </Space>
+        <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+          共 {total} 条问题单
+        </span>
+      </div>
 
       <Table<ProblemRow>
         rowKey="id"

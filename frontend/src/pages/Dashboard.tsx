@@ -38,17 +38,17 @@ const WIDGET_KEYS = [
 
 type WidgetKey = (typeof WIDGET_KEYS)[number];
 
-/** 各 widget 图标（与语言无关，稳定注册表） */
+/** 各 widget 图标（去彩虹化，统一工业中性色阶与科技蓝强调） */
 const WIDGET_ICONS: Record<WidgetKey, ReactNode> = {
-  alerts: <AlertOutlined style={{ color: '#ff4d4f' }} />,
-  itsm_service_request: <FileDoneOutlined style={{ color: '#13c2c2' }} />,
-  itsm_change: <RetweetOutlined style={{ color: '#722ed1' }} />,
-  itsm_incident: <ThunderboltOutlined style={{ color: '#fa541c' }} />,
-  itsm_problem: <BugOutlined style={{ color: '#faad14' }} />,
-  project: <ProjectOutlined style={{ color: '#2f54eb' }} />,
-  requirement: <FileTextOutlined style={{ color: '#eb2f96' }} />,
-  task: <CheckSquareOutlined style={{ color: '#1677ff' }} />,
-  team: <TeamOutlined style={{ color: '#52c41a' }} />,
+  alerts: <AlertOutlined style={{ color: '#ef4444' }} />,
+  itsm_service_request: <FileDoneOutlined style={{ color: '#2563eb' }} />,
+  itsm_change: <RetweetOutlined style={{ color: '#475569' }} />,
+  itsm_incident: <ThunderboltOutlined style={{ color: '#d97706' }} />,
+  itsm_problem: <BugOutlined style={{ color: '#64748b' }} />,
+  project: <ProjectOutlined style={{ color: '#2563eb' }} />,
+  requirement: <FileTextOutlined style={{ color: '#2563eb' }} />,
+  task: <CheckSquareOutlined style={{ color: '#334155' }} />,
+  team: <TeamOutlined style={{ color: '#475569' }} />,
 };
 
 /** widget → 所需权限模块（任一有 view 即显示；M22 与后端 /dashboard 裁剪同规则） */
@@ -470,8 +470,38 @@ export default function Dashboard() {
     ),
   };
 
+  const alertsCount = data?.alerts?.length ?? 0;
+  const activeProjectsCount = data?.project?.active ?? 0;
+  const openTicketsCount = data?.service?.open_tickets ?? 0;
+  const implementingReqsCount = data?.requirement?.by_stage?.implementing ?? 0;
+  const openTasksCount = data?.task?.open_total ?? 0;
+
   return (
     <>
+      {/* 顶部中枢横幅与全局协同脉冲 */}
+      <div className="ticket-stats-strip" style={{ marginBottom: 16 }}>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>活跃实施中项目</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#2563eb', marginTop: 2 }}>{activeProjectsCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>待处理服务工单与事件</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{openTicketsCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>敏捷研发实现中需求</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#7c3aed', marginTop: 2 }}>{implementingReqsCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>待闭环缺陷与子任务</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#334155', marginTop: 2 }}>{openTasksCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: alertsCount > 0 ? '#ef4444' : '#64748b', fontWeight: 600 }}>SLA告警与逾期卡点</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: alertsCount > 0 ? '#ef4444' : '#10b981', marginTop: 2 }}>{alertsCount}</div>
+        </div>
+      </div>
+
       <div
         style={{
           display: 'flex',

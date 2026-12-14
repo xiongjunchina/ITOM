@@ -606,9 +606,37 @@ export default function Requirements() {
   );
 
   // ----- 需求总览标签内容（原有全部逻辑原样保留） -----
+  const evaluatingCount = useMemo(() => items.filter((r) => r.status === 'evaluating' || r.status === 'analyzing').length, [items]);
+  const implementingCount = useMemo(() => items.filter((r) => r.status === 'implementing').length, [items]);
+  const closedCount = useMemo(() => items.filter((r) => r.status === 'closed').length, [items]);
+
   const overviewTab = (
     <>
-      <Space wrap style={{ marginBottom: 16, width: '100%', justifyContent: 'space-between' }}>
+      {/* 核心指标统计条 */}
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>全部需求总数</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{total}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#2563eb', fontWeight: 600 }}>方案评估与分析</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#2563eb', marginTop: 2 }}>{evaluatingCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#7c3aed', fontWeight: 600 }}>敏捷研发实现中</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#7c3aed', marginTop: 2 }}>{implementingCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: pendingDmcCount > 0 ? '#ea580c' : '#64748b', fontWeight: 600 }}>DMC 待技术预审</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: pendingDmcCount > 0 ? '#ea580c' : '#0f172a', marginTop: 2 }}>{pendingDmcCount}</div>
+        </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#10b981', fontWeight: 600 }}>验收与闭环完成</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#10b981', marginTop: 2 }}>{closedCount}</div>
+        </div>
+      </div>
+
+      <div className="ticket-filter-bar">
         <Space wrap>
           <Segmented
             value={view}
@@ -635,7 +663,7 @@ export default function Requirements() {
             allowClear
             showSearch
             optionFilterProp="label"
-            style={{ width: 150 }}
+            style={{ width: 140 }}
             value={domainId}
             onChange={(v) => {
               setPage(1);
@@ -646,7 +674,7 @@ export default function Requirements() {
           <Select
             placeholder="MoSCoW"
             allowClear
-            style={{ width: 120 }}
+            style={{ width: 110 }}
             value={moscow}
             onChange={(v) => {
               setPage(1);
@@ -657,7 +685,7 @@ export default function Requirements() {
           <Select
             placeholder="交付分型"
             allowClear
-            style={{ width: 130 }}
+            style={{ width: 120 }}
             value={deliveryTier}
             onChange={(v) => {
               setPage(1);
@@ -745,7 +773,7 @@ export default function Requirements() {
             </>
           )}
         </Space>
-      </Space>
+      </div>
 
       {view === 'board' ? (
         <Spin spinning={loading}>

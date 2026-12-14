@@ -325,8 +325,15 @@ export default function BugListPage() {
     { title: t('task.registeredAt'), dataIndex: 'created_at', width: 155, sorter: (a, b) => dayjs(a.created_at).valueOf() - dayjs(b.created_at).valueOf(), render: (v) => dayjs(v).format('YYYY-MM-DD HH:mm') },
     { title: t('task.bug.system'), dataIndex: 'ci_name', width: 170, render: (v) => v || '-' },
     {
-      title: t('task.priority'), dataIndex: 'priority', width: 90,
-      render: (v: TicketPriority) => <Tag color={PRIORITY_COLORS[v]}>{v}</Tag>,
+      title: t('task.priority'),
+      dataIndex: 'priority',
+      width: 90,
+      onCell: () => ({ className: 'cell-nowrap' }),
+      render: (v: TicketPriority) => (
+        <Tag color={PRIORITY_COLORS[v]} className="priority-pill" style={{ whiteSpace: 'nowrap' }}>
+          {v}
+        </Tag>
+      ),
     },
     {
       title: t('common.status'), dataIndex: 'status', width: 140,
@@ -344,18 +351,70 @@ export default function BugListPage() {
     },
   ], [t]);
 
+  const bugStats = useMemo(() => {
+    const total = rows.length;
+    const pending = rows.filter((r) => r.status === 'registered').length;
+    const fixing = rows.filter((r) => r.status === 'fixing' || r.status === 'confirmed').length;
+    const verifying = rows.filter((r) => r.status === 'resolved').length;
+    const closed = rows.filter((r) => r.status === 'closed').length;
+    return { total, pending, fixing, verifying, closed };
+  }, [rows]);
+
   return (
-    <div>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select
-          allowClear style={{ width: 160 }} placeholder={t('task.filter.status')}
-          value={status} onChange={setStatus}
-          options={Object.entries(BUG_STATUS).map(([value, item]) => ({ value, label: item.label }))}
-        />
-        <span>{t('task.filter.onlyMine')} <Switch checked={mineOnly} onChange={setMineOnly} /></span>
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>{t('common.refresh')}</Button>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('task.bug.register')}</Button>
-      </Space>
+    <div className="bezel-card" style={{ padding: 16 }}>
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">全部 Bug 缺陷</span>
+          <span className="ticket-stat-chip__value font-mono">{bugStats.total}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">待确认</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: bugStats.pending > 0 ? '#f59e0b' : '#64748b' }}>
+            {bugStats.pending}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">开发修复中</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+            {bugStats.fixing}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">待验证关闭</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#7c3aed' }}>
+            {bugStats.verifying}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">已关闭 / 已修复</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+            {bugStats.closed}
+          </span>
+        </div>
+      </div>
+
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Select
+            allowClear
+            style={{ width: 160 }}
+            placeholder={t('task.filter.status')}
+            value={status}
+            onChange={setStatus}
+            options={Object.entries(BUG_STATUS).map(([value, item]) => ({ value, label: item.label }))}
+          />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#475569' }}>
+            {t('task.filter.onlyMine')} <Switch size="small" checked={mineOnly} onChange={setMineOnly} />
+          </span>
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>{t('common.refresh')}</Button>
+        </Space>
+        <Space size={8}>
+          <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+            共 {rows.length} 条 Bug
+          </span>
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('task.bug.register')}</Button>
+        </Space>
+      </div>
 
       <BatchDeleteToolbar
         endpoint="/task-management/bugs/batch-delete"

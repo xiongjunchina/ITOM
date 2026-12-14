@@ -446,6 +446,7 @@ export default function Cmdb() {
 
   return (
     <Card
+      className="bezel-card"
       title={t('itsm.cmdb.title')}
       extra={
         canWrite && (
@@ -474,53 +475,58 @@ export default function Cmdb() {
         ]}
       />
 
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          placeholder={t('itsm.cmdb.searchPlaceholder')}
-          allowClear
-          style={{ width: 220 }}
-          onSearch={(v) => {
-            setPage(1);
-            setQ(v);
-          }}
-        />
-        <Select
-          placeholder={t('common.status')}
-          allowClear
-          style={{ width: 110 }}
-          value={status}
-          onChange={(v) => {
-            setPage(1);
-            setStatus(v);
-          }}
-          options={CI_STATUS_OPTIONS.map((s) => ({ value: s, label: et.ciStatus(s) }))}
-        />
-        <Select
-          placeholder={t('itsm.f.env')}
-          allowClear
-          style={{ width: 110 }}
-          value={environment}
-          onChange={(v) => {
-            setPage(1);
-            setEnvironment(v);
-          }}
-          options={CI_ENV_OPTIONS.map((s) => ({ value: s, label: et.ciEnv(s) }))}
-        />
-        <Button icon={<ReloadOutlined />} onClick={() => void load()}>
-          {t('common.refresh')}
-        </Button>
-        {canDelete && (
-          <BatchDeleteToolbar
-            endpoint="/cis/batch-delete"
-            selectedIds={selectedCiIds}
-            entityName="配置项"
-            onCompleted={() => {
-              setSelectedCiIds([]);
-              void load();
+      <div className="ticket-filter-bar">
+        <Space wrap size={10}>
+          <Input.Search
+            placeholder={t('itsm.cmdb.searchPlaceholder')}
+            allowClear
+            style={{ width: 220 }}
+            onSearch={(v) => {
+              setPage(1);
+              setQ(v);
             }}
           />
-        )}
-      </Space>
+          <Select
+            placeholder={t('common.status')}
+            allowClear
+            style={{ width: 110 }}
+            value={status}
+            onChange={(v) => {
+              setPage(1);
+              setStatus(v);
+            }}
+            options={CI_STATUS_OPTIONS.map((s) => ({ value: s, label: et.ciStatus(s) }))}
+          />
+          <Select
+            placeholder={t('itsm.f.env')}
+            allowClear
+            style={{ width: 110 }}
+            value={environment}
+            onChange={(v) => {
+              setPage(1);
+              setEnvironment(v);
+            }}
+            options={CI_ENV_OPTIONS.map((s) => ({ value: s, label: et.ciEnv(s) }))}
+          />
+          <Button icon={<ReloadOutlined />} onClick={() => void load()}>
+            {t('common.refresh')}
+          </Button>
+          {canDelete && (
+            <BatchDeleteToolbar
+              endpoint="/cis/batch-delete"
+              selectedIds={selectedCiIds}
+              entityName="配置项"
+              onCompleted={() => {
+                setSelectedCiIds([]);
+                void load();
+              }}
+            />
+          )}
+        </Space>
+        <span style={{ fontSize: 12, color: '#64748b' }} className="font-mono">
+          共 {total} 项配置项
+        </span>
+      </div>
 
       <Table<CiRow>
         rowKey="id"
