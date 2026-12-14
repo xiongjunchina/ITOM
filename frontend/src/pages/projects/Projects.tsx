@@ -392,6 +392,10 @@ function ProjectList() {
   const activeCount = useMemo(() => items.filter((r) => r.status === 'active').length, [items]);
   const greenHealthCount = useMemo(() => items.filter((r) => r.health === 'green').length, [items]);
   const riskOrOverdueCount = useMemo(() => items.filter((r) => r.health === 'red' || r.health === 'yellow' || (r.milestone_overdue ?? 0) > 0).length, [items]);
+  const totalBudget10k = useMemo(
+    () => items.reduce((sum, r) => sum + (r.budget_10k ?? 0), 0),
+    [items],
+  );
 
   return (
     <>
@@ -413,10 +417,16 @@ function ProjectList() {
           <div style={{ fontSize: 11, color: riskOrOverdueCount > 0 ? '#ef4444' : '#64748b', fontWeight: 600 }}>存在风险 / 里程碑逾期</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: riskOrOverdueCount > 0 ? '#ef4444' : '#0f172a', marginTop: 2 }}>{riskOrOverdueCount}</div>
         </div>
+        <div className="ticket-stat-chip">
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>当前页投资总预算</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', marginTop: 2 }}>
+            {totalBudget10k > 0 ? `${totalBudget10k.toFixed(1)} 万` : '-'}
+          </div>
+        </div>
       </div>
 
       <div className="ticket-filter-bar">
-        <Space wrap>
+        <Space wrap size={10}>
           <Input.Search
             placeholder={t('proj.searchPlaceholder')}
             allowClear
@@ -450,9 +460,10 @@ function ProjectList() {
             }}
             options={portfolios.map((p) => ({ value: p.id, label: p.name }))}
           />
-          <span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#475569' }}>
             {t('proj.mineOnly')}{' '}
             <Switch
+              size="small"
               checked={mineOnly}
               onChange={(v) => {
                 setPage(1);
@@ -465,7 +476,7 @@ function ProjectList() {
           </Button>
         </Space>
         {canCreate && (
-          <Space>
+          <Space size={8}>
             <Button
               icon={<DownloadOutlined />}
               onClick={() => void api.download('/projects/charter/template')}
@@ -482,26 +493,28 @@ function ProjectList() {
         )}
       </div>
 
-      <Table<ProjectRow>
-        rowKey="id"
-        loading={loading}
-        columns={columns}
-        dataSource={items}
-        standardToolbar={{ exportFileName: '项目清单', showSearch: false, showFilter: false }}
-        sticky
-        scroll={{ x: 'max-content' }}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (n) => t('proj.totalN', { n }),
-          onChange: (p, ps) => {
-            setPage(p);
-            setPageSize(ps);
-          },
-        }}
-      />
+      <Card className="bezel-card" bodyStyle={{ padding: 0 }}>
+        <Table<ProjectRow>
+          rowKey="id"
+          loading={loading}
+          columns={columns}
+          dataSource={items}
+          standardToolbar={{ exportFileName: '项目清单', showSearch: false, showFilter: false }}
+          sticky
+          scroll={{ x: 'max-content' }}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            showTotal: (n) => t('proj.totalN', { n }),
+            onChange: (p, ps) => {
+              setPage(p);
+              setPageSize(ps);
+            },
+          }}
+        />
+      </Card>
 
       {/* 新建项目 Modal */}
       <Modal

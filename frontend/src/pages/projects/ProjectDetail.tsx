@@ -20,7 +20,6 @@ import {
   Select,
   Space,
   Spin,
-  Statistic,
   Switch,
   Tabs,
   Tag,
@@ -316,6 +315,7 @@ export default function ProjectDetail() {
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [activeTab, setActiveTab] = useState<string>('overview');
+  const [ganttExpanded, setGanttExpanded] = useState(true);
 
   // ---------- 加载 ----------
   const loadDetail = useCallback(async () => {
@@ -539,6 +539,14 @@ export default function ProjectDetail() {
       .slice()
       .sort((a, b) => a.wbs_code.localeCompare(b.wbs_code, undefined, { numeric: true })),
     [wbs],
+  );
+  const deliverables = useMemo(
+    () => wbs.filter((task) => task.deliverable && task.deliverable.trim().length > 0),
+    [wbs],
+  );
+  const completedDeliverables = useMemo(
+    () => deliverables.filter((task) => task.status === '已完成'),
+    [deliverables],
   );
   const wbsStructureLockedTreeIds = useMemo(() => {
     const byId = new Map(wbs.map((task) => [task.id, task]));
@@ -1580,199 +1588,312 @@ export default function ProjectDetail() {
 
   const progressTab = (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      {canEdit && (
-        <Card size="small">
-          <Space wrap>
-            <ImportButtons
-              templateUrl="/project-progress/template"
-              importUrl={`/projects/${id}/import-progress`}
-              onDone={() => {
-                void loadWbs();
-                void loadMilestones();
-                void loadMilestoneTracking();
-                void loadDetail();
-              }}
-              buttonText={t('proj.importWbsMs')}
-            />
-            <WbsRoundtripButtons
-              exportUrl={`/projects/${id}/wbs/export`}
-              previewUrl={`/projects/${id}/wbs/import/preview`}
-              commitUrl={`/projects/${id}/wbs/import/commit`}
-              onDone={() => {
-                void loadWbs();
-                void loadMilestones();
-                void loadMilestoneTracking();
-                void loadDetail();
-              }}
-            />
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('proj.importHint')}
-            </Typography.Text>
+      {/* 阶段演进态势与导入工具条 */}
+      <Card size="small" className="bezel-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: phaseTasks.length > 0 ? 12 : 0 }}>
+          <Space wrap size={10}>
+            <span style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>{t('proj.phaseProgress')}</span>
+            <Tag color="blue" style={{ margin: 0 }}>{phaseTasks.length} 个推进阶段</Tag>
           </Space>
-        </Card>
-      )}
-      <Card title={t('proj.phaseProgress')} size="small">
-          {phaseTasks.length === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('proj.phaseEmpty')} />
-          ) : (
-            <div style={{ overflowX: 'auto', padding: '12px 4px 4px' }}>
-              <div style={{ position: 'relative', minWidth: Math.max(phaseTasks.length * 180, 640), padding: '0 24px' }}>
-                <div style={{ position: 'absolute', left: 42, right: 42, top: 16, height: 2, background: '#d9d9d9' }} />
-                <Space size={0} style={{ position: 'relative', width: '100%', justifyContent: 'space-between' }}>
-                  {phaseTasks.map((phase) => (
-                    <div key={phase.id} style={{ width: 160, textAlign: 'center' }}>
-                      <div style={{ width: 14, height: 14, margin: '0 auto 8px', borderRadius: '50%', background: WBS_TAG_COLORS[phase.status] === 'success' ? '#52c41a' : '#1677ff', border: '2px solid #fff', boxShadow: '0 0 0 1px #91caff' }} />
-                      <Typography.Text strong ellipsis={{ tooltip: phase.name }}>{phase.name}</Typography.Text>
-                      <div style={{ marginTop: 6 }}>
-                        <Progress percent={phase.progress} size="small" status={phase.status === '已延期' ? 'exception' : undefined} />
-                      </div>
-                      <WbsStatusTag status={phase.status} label={et.wbsStatus(phase.status)} />
-                    </div>
-                  ))}
-                </Space>
-              </div>
-            </div>
+          {canEdit && (
+            <Space wrap size={8}>
+              <ImportButtons
+                templateUrl="/project-progress/template"
+                importUrl={`/projects/${id}/import-progress`}
+                onDone={() => {
+                  void loadWbs();
+                  void loadMilestones();
+                  void loadMilestoneTracking();
+                  void loadDetail();
+                }}
+                buttonText={t('proj.importWbsMs')}
+              />
+              <WbsRoundtripButtons
+                exportUrl={`/projects/${id}/wbs/export`}
+                previewUrl={`/projects/${id}/wbs/import/preview`}
+                commitUrl={`/projects/${id}/wbs/import/commit`}
+                onDone={() => {
+                  void loadWbs();
+                  void loadMilestones();
+                  void loadMilestoneTracking();
+                  void loadDetail();
+                }}
+              />
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t('proj.importHint')}
+              </Typography.Text>
+            </Space>
           )}
-      </Card>
-      <Card title={t('proj.gantt')} size="small">
-        <GanttChart
-          tasks={wbs}
-          rangeStart={detail.planned_start}
-          rangeEnd={detail.planned_end}
-        />
+        </div>
+
+        {phaseTasks.length === 0 ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('proj.phaseEmpty')} />
+        ) : (
+          <div style={{ overflowX: 'auto', padding: '8px 4px 4px' }}>
+            <div style={{ position: 'relative', minWidth: Math.max(phaseTasks.length * 180, 640), padding: '0 24px' }}>
+              <div style={{ position: 'absolute', left: 42, right: 42, top: 16, height: 2, background: '#e2e8f0' }} />
+              <Space size={0} style={{ position: 'relative', width: '100%', justifyContent: 'space-between' }}>
+                {phaseTasks.map((phase) => (
+                  <div key={phase.id} style={{ width: 160, textAlign: 'center' }}>
+                    <div style={{ width: 14, height: 14, margin: '0 auto 8px', borderRadius: '50%', background: WBS_TAG_COLORS[phase.status] === 'success' ? '#10b981' : '#2563eb', border: '2px solid #fff', boxShadow: '0 0 0 1px #93c5fd' }} />
+                    <Typography.Text strong ellipsis={{ tooltip: phase.name }}>{phase.name}</Typography.Text>
+                    <div style={{ marginTop: 6 }}>
+                      <Progress percent={phase.progress} size="small" status={phase.status === '已延期' ? 'exception' : undefined} />
+                    </div>
+                    <WbsStatusTag status={phase.status} label={et.wbsStatus(phase.status)} />
+                  </div>
+                ))}
+              </Space>
+            </div>
+          </div>
+        )}
       </Card>
 
-      <Card title={t('proj.mtTitle')} size="small">
-        <Space direction="vertical" size={12} style={{ width: '100%' }}>
-          <Alert type="info" showIcon message={t('proj.mtAlert')} />
-          <StickyTable<MilestoneTrackingRow>
-            size="small"
-            rowKey="id"
-            columns={mtColumns}
-            dataSource={milestoneTracking}
-            pagination={false}
-            sticky
-            scroll={{ x: 'max-content' }}
-            locale={{ emptyText: t('proj.emptyMt') }}
-          />
-        </Space>
-      </Card>
-
+      {/* 甘特图全景（支持折叠/展开） */}
       <Card
-        title={t('proj.wbsTasks')}
+        title={
+          <Space size={8}>
+            <span>{t('proj.gantt')}</span>
+            <Tag color="cyan" style={{ margin: 0 }}>全景时间线</Tag>
+          </Space>
+        }
         size="small"
+        className="bezel-card"
         extra={
-          canEdit && (
-            <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openTaskModal('create')}>
-              {t('proj.newTask')}
-            </Button>
-          )
+          <Button
+            size="small"
+            type="text"
+            onClick={() => setGanttExpanded((v) => !v)}
+          >
+            {ganttExpanded ? '收起甘特图' : '展开甘特图'}
+          </Button>
         }
       >
-        <Alert type="info" showIcon message={t('proj.wbs.structureHint')} style={{ marginBottom: 12 }} />
-        <BatchDeleteToolbar
-          endpoint={id ? `/projects/${id}/wbs/batch-delete` : undefined}
-          selectedIds={selectedWbsIds}
-          entityName={t('proj.wbsTasks')}
-          onCompleted={() => {
-            setSelectedWbsIds([]);
-            void Promise.all([loadWbs(), loadMilestones(), loadMilestoneTracking(), loadDetail()]);
-          }}
-        />
-        <StickyTable<WbsNode>
-          size="small"
-          rowKey="id"
-          columns={wbsColumns}
-          dataSource={wbsTree}
-          pagination={false}
-          sticky
-          scroll={{ x: 'max-content' }}
-          freezeColumns={3}
-          resizable
-          rowResizable
-          storageKey={`project-wbs-layout-v3:${id}`}
-          rowSelection={{
-            selectedRowKeys: selectedWbsIds,
-            checkStrictly: true,
-            preserveSelectedRowKeys: true,
-            onSelect: (record, selected) => {
-              setSelectedWbsIds((current) => toggleWbsBranchSelection(wbs, current, record.id, selected));
-            },
-            onSelectAll: (selected, _selectedRows, changedRows) => {
-              setSelectedWbsIds((current) => changedRows.reduce(
-                (next, record) => toggleWbsBranchSelection(wbs, next, record.id, selected),
-                current,
-              ));
-            },
-            getCheckboxProps: (record) => {
-              const selectionState = wbsSelectionState(wbs, selectedWbsIds, record.id);
-              return {
-                disabled: record.completed_locked || !((!isExample && canEdit) || canDeleteExamples),
-                indeterminate: selectionState.indeterminate,
-                title: record.completed_locked ? t('proj.wbs.completedLocked') : undefined,
-              };
-            },
-          }}
-          expandable={{
-            expandedRowKeys: expandedKeys,
-            onExpandedRowsChange: setExpandedKeys,
-          }}
-          onRow={(record) => ({
-            onDragOver: (event) => allowWbsDrop(event, record),
-            onDragLeave: (event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setWbsDropTarget(null);
-            },
-            onDrop: (event) => dropWbs(event, record),
-          })}
-          rowClassName={(record) => (
-            wbsDropTarget?.id === record.id ? `wbs-table__drop-${wbsDropTarget.position}` : ''
-          )}
-          locale={{ emptyText: t('proj.emptyWbs') }}
-        />
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-            flexWrap: 'wrap',
-            marginTop: 12,
-          }}
-        >
-          <Typography.Text type="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {t('proj.wbs.displayCount', { shown: visibleWbs.length, total: wbs.length })}
-          </Typography.Text>
-          <Space size={12} wrap>
-            {wbsDisplayLimit !== 'all' && wbsPageResult.pageCount > 1 && (
-              <Pagination
-                size="small"
-                current={wbsPageResult.page}
-                pageSize={wbsDisplayLimit}
-                total={wbs.length}
-                showSizeChanger={false}
-                showTotal={(total) => t('proj.wbs.paginationTotal', { total })}
-                onChange={setWbsPage}
-              />
-            )}
-            <Typography.Text>{t('proj.wbs.displayRows')}</Typography.Text>
-            <Select<WbsDisplayLimit>
-              value={wbsDisplayLimit}
-              aria-label={t('proj.wbs.displayRows')}
-              style={{ width: 88 }}
-              options={[
-                { value: 50, label: '50' },
-                { value: 100, label: '100' },
-                { value: 200, label: '200' },
-                { value: 'all', label: t('proj.wbs.displayAll') },
-              ]}
-              onChange={(value) => {
-                setWbsDisplayLimit(value);
-                setWbsPage(1);
+        {ganttExpanded ? (
+          <GanttChart
+            tasks={wbs}
+            rangeStart={detail.planned_start}
+            rangeEnd={detail.planned_end}
+          />
+        ) : (
+          <div style={{ padding: '8px 0', color: '#64748b', fontSize: 13, textAlign: 'center' }}>
+            甘特全景已收起 · 点击右上角展开查看完整时间线联动
+          </div>
+        )}
+      </Card>
+
+      {/* WBS 主视窗 + 侧轨协同 (Row with gutter) */}
+      <Row gutter={[16, 16]}>
+        {/* 左侧主视窗：WBS 任务清单 */}
+        <Col xs={24} xl={16}>
+          <Card
+            title={
+              <Space size={8}>
+                <span>{t('proj.wbsTasks')}</span>
+                <Tag color="blue" style={{ margin: 0 }}>{wbs.length} 项</Tag>
+              </Space>
+            }
+            size="small"
+            className="bezel-card"
+            extra={
+              canEdit && (
+                <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openTaskModal('create')}>
+                  {t('proj.newTask')}
+                </Button>
+              )
+            }
+          >
+            <Alert type="info" showIcon message={t('proj.wbs.structureHint')} style={{ marginBottom: 12 }} />
+            <BatchDeleteToolbar
+              endpoint={id ? `/projects/${id}/wbs/batch-delete` : undefined}
+              selectedIds={selectedWbsIds}
+              entityName={t('proj.wbsTasks')}
+              onCompleted={() => {
+                setSelectedWbsIds([]);
+                void Promise.all([loadWbs(), loadMilestones(), loadMilestoneTracking(), loadDetail()]);
               }}
             />
+            <StickyTable<WbsNode>
+              size="small"
+              rowKey="id"
+              columns={wbsColumns}
+              dataSource={wbsTree}
+              pagination={false}
+              sticky
+              scroll={{ x: 'max-content' }}
+              freezeColumns={3}
+              resizable
+              rowResizable
+              storageKey={`project-wbs-layout-v3:${id}`}
+              rowSelection={{
+                selectedRowKeys: selectedWbsIds,
+                checkStrictly: true,
+                preserveSelectedRowKeys: true,
+                onSelect: (record, selected) => {
+                  setSelectedWbsIds((current) => toggleWbsBranchSelection(wbs, current, record.id, selected));
+                },
+                onSelectAll: (selected, _selectedRows, changedRows) => {
+                  setSelectedWbsIds((current) => changedRows.reduce(
+                    (next, record) => toggleWbsBranchSelection(wbs, next, record.id, selected),
+                    current,
+                  ));
+                },
+                getCheckboxProps: (record) => {
+                  const selectionState = wbsSelectionState(wbs, selectedWbsIds, record.id);
+                  return {
+                    disabled: record.completed_locked || !((!isExample && canEdit) || canDeleteExamples),
+                    indeterminate: selectionState.indeterminate,
+                    title: record.completed_locked ? t('proj.wbs.completedLocked') : undefined,
+                  };
+                },
+              }}
+              expandable={{
+                expandedRowKeys: expandedKeys,
+                onExpandedRowsChange: setExpandedKeys,
+              }}
+              onRow={(record) => ({
+                onDragOver: (event) => allowWbsDrop(event, record),
+                onDragLeave: (event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setWbsDropTarget(null);
+                },
+                onDrop: (event) => dropWbs(event, record),
+              })}
+              rowClassName={(record) => (
+                wbsDropTarget?.id === record.id ? `wbs-table__drop-${wbsDropTarget.position}` : ''
+              )}
+              locale={{ emptyText: t('proj.emptyWbs') }}
+            />
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                flexWrap: 'wrap',
+                marginTop: 12,
+              }}
+            >
+              <Typography.Text type="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {t('proj.wbs.displayCount', { shown: visibleWbs.length, total: wbs.length })}
+              </Typography.Text>
+              <Space size={12} wrap>
+                {wbsDisplayLimit !== 'all' && wbsPageResult.pageCount > 1 && (
+                  <Pagination
+                    size="small"
+                    current={wbsPageResult.page}
+                    pageSize={wbsDisplayLimit}
+                    total={wbs.length}
+                    showSizeChanger={false}
+                    showTotal={(total) => t('proj.wbs.paginationTotal', { total })}
+                    onChange={setWbsPage}
+                  />
+                )}
+                <Typography.Text>{t('proj.wbs.displayRows')}</Typography.Text>
+                <Select<WbsDisplayLimit>
+                  value={wbsDisplayLimit}
+                  aria-label={t('proj.wbs.displayRows')}
+                  style={{ width: 88 }}
+                  options={[
+                    { value: 50, label: '50' },
+                    { value: 100, label: '100' },
+                    { value: 200, label: '200' },
+                    { value: 'all', label: t('proj.wbs.displayAll') },
+                  ]}
+                  onChange={(value) => {
+                    setWbsDisplayLimit(value);
+                    setWbsPage(1);
+                  }}
+                />
+              </Space>
+            </div>
+          </Card>
+        </Col>
+
+        {/* 右侧专属侧轨：关键里程碑卡点 + 阶段交付物清单 */}
+        <Col xs={24} xl={8}>
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            {/* 侧轨 1: 里程碑卡点管控 */}
+            <Card
+              title={
+                <Space size={8}>
+                  <span>{t('proj.mtTitle')}</span>
+                  <Tag color={milestoneTracking.some((m) => m.status === '已延期') ? 'error' : 'processing'} style={{ margin: 0 }}>
+                    {milestoneTracking.filter((m) => m.status === '已完成').length} / {milestoneTracking.length} 达成
+                  </Tag>
+                </Space>
+              }
+              size="small"
+              className="bezel-card"
+            >
+              <Alert type="info" showIcon message={t('proj.mtAlert')} style={{ marginBottom: 12, fontSize: 12 }} />
+              <StickyTable<MilestoneTrackingRow>
+                size="small"
+                rowKey="id"
+                columns={mtColumns}
+                dataSource={milestoneTracking}
+                pagination={false}
+                sticky
+                scroll={{ x: 'max-content' }}
+                locale={{ emptyText: t('proj.emptyMt') }}
+              />
+            </Card>
+
+            {/* 侧轨 2: 交付物核准清单 (Deliverables & DoD) */}
+            <Card
+              title={
+                <Space size={8}>
+                  <span>阶段交付物 (DoD)</span>
+                  <Tag color="purple" style={{ margin: 0 }}>
+                    {completedDeliverables.length} / {deliverables.length} 归档
+                  </Tag>
+                </Space>
+              }
+              size="small"
+              className="bezel-card"
+              extra={
+                <Button size="small" type="link" style={{ padding: 0 }} onClick={() => setActiveTab('docs')}>
+                  查看项目文档 →
+                </Button>
+              }
+            >
+              {deliverables.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无标记交付物的任务节点" />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 420, overflowY: 'auto' }}>
+                  {deliverables.map((item) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        padding: '10px 12px',
+                        background: '#f8fafc',
+                        border: '1px solid #f1f5f9',
+                        borderRadius: 8,
+                        fontSize: 12,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                        <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                          <span style={{ color: '#2563eb', marginRight: 6 }}>{item.wbs_code}</span>
+                          {item.name}
+                        </span>
+                        <WbsStatusTag status={item.status} label={et.wbsStatus(item.status)} />
+                      </div>
+                      <div style={{ color: '#475569', lineHeight: 1.5, background: '#ffffff', padding: '6px 8px', borderRadius: 6, border: '1px solid #e2e8f0', marginTop: 4 }}>
+                        <span style={{ color: '#64748b', fontWeight: 500 }}>交付物要求：</span>
+                        {item.deliverable}
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8', marginTop: 6, fontSize: 11 }}>
+                        <span>阶段：{item.stage || '未指定'}</span>
+                        <span>负责人：{item.assignee_name || '-'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
           </Space>
-        </div>
-      </Card>
+        </Col>
+      </Row>
     </Space>
   );
 
@@ -1860,50 +1981,61 @@ export default function ProjectDetail() {
 
   const costTab = (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <Row gutter={16}>
-        <Col xs={12} md={6}>
-          <Card size="small">
-            <Statistic title={t('proj.investment.budgetCny')} value={fmtCny(investmentSummary?.budget_cny)} />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card size="small">
-            <Statistic title={t('proj.investment.incurredCny')} value={fmtCny(investmentSummary?.incurred_cost_cny)} />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card size="small">
-            <Statistic title={t('proj.investment.committedCny')} value={fmtCny(investmentSummary?.committed_cost_cny)} />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card size="small">
-            <Statistic
-              title={t('proj.investment.budgetExecution')}
-              value={investmentSummary?.budget_execution_rate ?? '-'}
-              suffix={investmentSummary?.budget_execution_rate != null ? '%' : undefined}
-              valueStyle={investmentSummary?.budget_execution_rate != null && investmentSummary.budget_execution_rate > 100 ? { color: '#ff4d4f' } : undefined}
-            />
-          </Card>
-        </Col>
-      </Row>
+      {/* 投资态势统计脉冲条 */}
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">{t('proj.investment.budgetCny')}</span>
+          <span className="ticket-stat-chip__value font-mono">{fmtCny(investmentSummary?.budget_cny)}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">{t('proj.investment.incurredCny')}</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>{fmtCny(investmentSummary?.incurred_cost_cny)}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">{t('proj.investment.committedCny')}</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#7c3aed' }}>{fmtCny(investmentSummary?.committed_cost_cny)}</span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">{t('proj.investment.budgetExecution')}</span>
+          <span
+            className="ticket-stat-chip__value font-mono"
+            style={{
+              color:
+                investmentSummary?.budget_execution_rate != null && investmentSummary.budget_execution_rate > 100
+                  ? '#ef4444'
+                  : investmentSummary?.budget_execution_rate != null && investmentSummary.budget_execution_rate >= 85
+                  ? '#f59e0b'
+                  : '#10b981',
+            }}
+          >
+            {investmentSummary?.budget_execution_rate ?? '-'}%
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">{t('proj.investment.effortDays')} / {t('proj.investment.effortCostCny')}</span>
+          <span className="ticket-stat-chip__value font-mono">
+            {investmentSummary?.effort_days ?? '-'} 人天 <span style={{ fontSize: 13, fontWeight: 500, color: '#64748b' }}>({fmtCny(investmentSummary?.effort_cost_cny)})</span>
+          </span>
+        </div>
+      </div>
 
-      <Row gutter={16}>
-        <Col xs={12} md={6}><Card size="small"><Statistic title={t('proj.investment.effortDays')} value={investmentSummary?.effort_days ?? '-'} /></Card></Col>
-        <Col xs={12} md={6}><Card size="small"><Statistic title={t('proj.investment.effortCostCny')} value={fmtCny(investmentSummary?.effort_cost_cny)} /></Card></Col>
-      </Row>
-
-      <Card title={t('proj.investment.budgetItems')} size="small" extra={canEdit && (
-        <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openBudgetModal('create')}>
-          {t('proj.investment.addBudget')}
-        </Button>
-      )}>
+      <Card
+        title={t('proj.investment.budgetItems')}
+        size="small"
+        className="bezel-card"
+        extra={canEdit && (
+          <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openBudgetModal('create')}>
+            {t('proj.investment.addBudget')}
+          </Button>
+        )}
+      >
         <Table<ProjectBudgetItem> size="small" rowKey="id" columns={budgetColumns} dataSource={budgetItems} pagination={false} scroll={{ x: 'max-content' }} />
       </Card>
 
       <Card
         title={t('proj.costDetail')}
         size="small"
+        className="bezel-card"
         extra={
           canEdit && (
             <Button
@@ -1928,11 +2060,16 @@ export default function ProjectDetail() {
         />
       </Card>
 
-      <Card title={t('proj.investment.effortEntries')} size="small" extra={canEdit && (
-        <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openEffortModal('create')}>
-          {t('proj.investment.addEffort')}
-        </Button>
-      )}>
+      <Card
+        title={t('proj.investment.effortEntries')}
+        size="small"
+        className="bezel-card"
+        extra={canEdit && (
+          <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openEffortModal('create')}>
+            {t('proj.investment.addEffort')}
+          </Button>
+        )}
+      >
         <Table<ProjectEffortEntry> size="small" rowKey="id" columns={effortColumns} dataSource={effortEntries} pagination={false} scroll={{ x: 'max-content' }} />
       </Card>
     </Space>
