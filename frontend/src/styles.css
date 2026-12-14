@@ -1458,3 +1458,102 @@ html[data-theme='dark'] .app-content .ant-card { border-color: #2b3038; box-shad
   gap: 12px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
 }
+
+/* 全局组件精细化降噪与对齐（Commercial Tower / Taste UI System） */
+.bezel-card .ant-card-head {
+  border-bottom: 1px solid #f1f5f9 !important;
+  padding: 10px 16px !important;
+  min-height: 44px !important;
+}
+
+.bezel-card .ant-card-head-title {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+}
+
+.bezel-card .ant-card-body {
+  padding: 16px !important;
+}
+
+/* 消除 Descriptions 灰重边框套娃感 */
+.ant-descriptions-bordered {
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+
+.ant-descriptions-bordered .ant-descriptions-item-label {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-weight: 500 !important;
+  border-color: #f1f5f9 !important;
+}
+
+.ant-descriptions-bordered .ant-descriptions-item-content {
+  color: #0f172a !important;
+  border-color: #f1f5f9 !important;
+}
+
+/* 全局表格头部与行悬停 */
+.ant-table-thead > tr > th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: #f8fafc !important;
+}
+
+.ant-table {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 主按钮工业科技蓝 */
+.ant-btn-primary {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.15) !important;
+  font-weight: 500 !important;
+}
+
+.ant-btn-primary:hover {
+  background: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+}
+
+/* 聚焦光晕收敛 */
+.ant-input:focus,
+.ant-input-focused,
+.ant-select-focused .ant-select-selector {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+}
+
+/* 标签页与分段切换器 */
+.ant-tabs-ink-bar {
+  background: #2563eb !important;
+  border-radius: 2px !important;
+}
+
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #2563eb !important;
+  font-weight: 600 !important;
+}
+
+.ant-segmented {
+  background: #f1f5f9 !important;
+  border-radius: 8px !important;
+  padding: 2px !important;
+}
+
+.ant-segmented-item-selected {
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+

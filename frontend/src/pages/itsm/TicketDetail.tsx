@@ -6,16 +6,18 @@ import {
   Badge,
   Button,
   Card,
+  Col,
   Descriptions,
   Form,
   Input,
   Modal,
   Rate,
   Radio,
+  Row,
   Select,
   Space,
   Spin,
-  Steps,
+  Tabs,
   Tag,
   Typography,
   message,
@@ -62,13 +64,6 @@ function statusBadge(status: string): 'default' | 'success' | 'error' | 'warning
   if (status === 'rejected') return 'error';
   if (status === 'paused' || status === 'pending_approval') return 'warning';
   return 'processing';
-}
-
-function stepStatus(s: ProcessStep): 'finish' | 'process' | 'wait' | 'error' {
-  if (s.task_status === '已驳回') return 'error';
-  if (s.task_status === '已完成') return 'finish';
-  if (s.task_status === '待处理') return 'process';
-  return 'wait';
 }
 
 export default function TicketDetail() {
@@ -338,77 +333,69 @@ export default function TicketDetail() {
   const canToKnowledge =
     !isExample && (detail.status === 'resolved' || detail.status === 'closed') && hasPermission(user, 'knowledge', 'create');
 
-  return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      {isExample && <ExampleAlert />}
-      <DocumentTypeHint documentType={detail.ticket_type as TicketType} />
-      <Card>
-        <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-          <Space size="middle" wrap>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => goBack(TYPE_LIST_PATH[detail.ticket_type as TicketType] ?? '/itsm/tickets')}>
-              {t('itsm.back')}
-            </Button>
-            <Typography.Title level={4} style={{ margin: 0 }}>
-              {detail.ticket_code} · {detail.title}
-            </Typography.Title>
+  // ---------- 70/30 双栏驾驶舱架构 ----------
+  const renderActionRail = () => (
+    <aside style={{ position: 'sticky', top: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 1. 核心行动区 (Hero Action Card) */}
+      <Card
+        size="small"
+        className="bezel-card"
+        title={
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontWeight: 600, fontSize: 13 }}>流转协同决策舱</span>
             <Badge status={statusBadge(detail.status)} text={detail.status_name || detail.status} />
-            <Tag color={PRIORITY_COLORS[detail.priority]}>{detail.priority}</Tag>
-            <Tag color={TICKET_TYPE_COLORS[detail.ticket_type as TicketType]}>
-              {et.ticketType(detail.ticket_type)}
-            </Tag>
-          </Space>
-          <Space wrap>
-            {canRate && (
-              <div
-                role="group"
-                aria-label={t('itsm.ticket.ratingCard')}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}
-              >
-                <Typography.Text strong>{t('itsm.ticket.ratingCard')}</Typography.Text>
-                <Space direction="vertical" size={8} style={{ alignItems: 'flex-end' }}>
-                  <Rate value={rating} onChange={setRating} />
-                  <Select
-                    mode="tags"
-                    value={ratingTags}
-                    onChange={(values) => setRatingTags(values.slice(0, 5))}
-                    tokenSeparators={[',', '，']}
-                    placeholder={t('itsm.ticket.ratingTagsPlaceholder')}
-                    style={{ width: 300 }}
-                    options={[
-                      t('itsm.ticket.ratingTagResponsive'),
-                      t('itsm.ticket.ratingTagProfessional'),
-                      t('itsm.ticket.ratingTagClear'),
-                    ].map((value) => ({ value, label: value }))}
-                  />
-                  <Input.TextArea
-                    value={ratingComment}
-                    onChange={(event) => setRatingComment(event.target.value)}
-                    maxLength={500}
-                    autoSize={{ minRows: 2, maxRows: 4 }}
-                    placeholder={t('itsm.ticket.ratingCommentPlaceholder')}
-                    style={{ width: 300 }}
-                  />
-                  <Button type="primary" loading={ratingSaving} onClick={() => void submitRating()}>
-                    {t('itsm.ticket.submitRating')}
-                  </Button>
-                </Space>
-              </div>
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* 首要流转动作 */}
+          {(detail.allowed_transitions ?? []).length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {(detail.allowed_transitions ?? []).map((tr) => (
+                <Button
+                  key={tr.to}
+                  type={tr.to === 'rejected' ? 'default' : 'primary'}
+                  danger={tr.to === 'rejected'}
+                  size="middle"
+                  style={{ width: '100%', height: 38, fontWeight: 600 }}
+                  onClick={() => openTransition(tr)}
+                >
+                  {tr.to_name}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          {/* 流程驱动推进 */}
+          {currentProcessStep && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <ProcessActionButtons
+                step={currentProcessStep}
+                disabled={isExample}
+                onDone={() => void load()}
+              />
+            </div>
+          )}
+
+          {/* 次级操作动作组 */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            {canUpgradeIncident && id && (
+              <RecordRelationCreateButton sourceEntityType="ticket" sourceId={id} relationType="upgraded_to_incident" onCreated={() => void load()} />
             )}
-            <ProcessActionButtons
-              step={currentProcessStep}
-              disabled={isExample}
-              onDone={() => void load()}
-            />
-            {canUpgradeIncident && id && <RecordRelationCreateButton sourceEntityType="ticket" sourceId={id} relationType="upgraded_to_incident" onCreated={() => void load()} />}
-            {canCreateRootCauseProblem && id && <RecordRelationCreateButton sourceEntityType="ticket" sourceId={id} relationType="root_cause_of" onCreated={() => void load()} />}
-            {canCreateRemediationChange && id && <RecordRelationCreateButton sourceEntityType="ticket" sourceId={id} relationType="remediated_by_change" onCreated={() => void load()} />}
+            {canCreateRootCauseProblem && id && (
+              <RecordRelationCreateButton sourceEntityType="ticket" sourceId={id} relationType="root_cause_of" onCreated={() => void load()} />
+            )}
+            {canCreateRemediationChange && id && (
+              <RecordRelationCreateButton sourceEntityType="ticket" sourceId={id} relationType="remediated_by_change" onCreated={() => void load()} />
+            )}
             {canToKnowledge && (
-              <Button loading={toKnowledgeSaving} onClick={() => void toKnowledge()}>
+              <Button size="small" loading={toKnowledgeSaving} onClick={() => void toKnowledge()}>
                 {t('itsm.ticket.toKnowledge')}
               </Button>
             )}
             {detail.can_close && (
               <Button
+                size="small"
                 danger
                 onClick={() => {
                   setCloseReason('');
@@ -418,95 +405,124 @@ export default function TicketDetail() {
                 {t('itsm.ticket.closeTitle')}
               </Button>
             )}
-            {(detail.allowed_transitions ?? []).map((tr) => (
-              <Button
-                key={tr.to}
-                type={tr.to === 'rejected' ? 'default' : 'primary'}
-                danger={tr.to === 'rejected'}
-                onClick={() => openTransition(tr)}
-              >
-                {tr.to_name}
+          </div>
+
+          {/* 满意度评价 */}
+          {canRate && (
+            <div
+              role="group"
+              aria-label={t('itsm.ticket.ratingCard')}
+              style={{
+                marginTop: 8,
+                padding: '12px',
+                background: '#f8fafc',
+                borderRadius: 8,
+                border: '1px solid #e2e8f0',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <Typography.Text strong style={{ fontSize: 13 }}>{t('itsm.ticket.ratingCard')}</Typography.Text>
+              <Rate value={rating} onChange={setRating} />
+              <Select
+                mode="tags"
+                value={ratingTags}
+                onChange={(values) => setRatingTags(values.slice(0, 5))}
+                tokenSeparators={[',', '，']}
+                placeholder={t('itsm.ticket.ratingTagsPlaceholder')}
+                style={{ width: '100%' }}
+                options={[
+                  t('itsm.ticket.ratingTagResponsive'),
+                  t('itsm.ticket.ratingTagProfessional'),
+                  t('itsm.ticket.ratingTagClear'),
+                ].map((value) => ({ value, label: value }))}
+              />
+              <Input.TextArea
+                value={ratingComment}
+                onChange={(event) => setRatingComment(event.target.value)}
+                maxLength={500}
+                autoSize={{ minRows: 2, maxRows: 3 }}
+                placeholder={t('itsm.ticket.ratingCommentPlaceholder')}
+              />
+              <Button type="primary" loading={ratingSaving} onClick={() => void submitRating()}>
+                {t('itsm.ticket.submitRating')}
               </Button>
-            ))}
-          </Space>
-        </Space>
+            </div>
+          )}
+        </div>
       </Card>
 
-      {process && process.steps?.length > 0 && (
-        <Card title={t('itsm.processTitle', { name: process.definition_name })} size="small">
-          <Steps
-            size="small"
-            current={Math.max(
-              process.steps.findIndex((s) => s.task_status === '待处理'),
-              0,
-            )}
-            items={process.steps.map((s) => ({
-              title: (
-                <Space size={4}>
-                  <span>{s.name}</span>
-                  {s.node_type === 'approval' && <Tag color="gold">{t('comp.flow.approval')}</Tag>}
-                </Space>
-              ),
-              status: stepStatus(s),
-              description: (
-                <Space direction="vertical" size={0}>
-                  <span>
-                    {s.assignee_name ?? (s.default_role ? roleLabel(s.default_role) : '-')}
-                    {s.autonomy_level ? ` · ${s.autonomy_level}` : ''}
-                  </span>
-                  {(s.cc_roles?.length ?? 0) > 0 && (
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {t('itsm.ccPrefix')}{(s.cc_roles ?? []).map((k) => roleLabel(k)).join('、')}
-                    </Typography.Text>
-                  )}
-                  {s.completed_at && <span>{fmt(s.completed_at)}</span>}
-                  {s.task_status === '待处理' && s.task_id != null && !isExample && canHandleTask(user, s) && (
-                    <Button
-                      size="small"
-                      type="link"
-                      style={{ padding: 0 }}
-                      onClick={() => {
-                        setTaskComment('');
-                        const firstStep = detail.process?.steps?.[0];
-                        const nextStep = detail.process?.steps?.[1];
-                        if (
-                          detail.ticket_type === 'service_request'
-                          && firstStep?.task_id === s.task_id
-                          && nextStep
-                          && nextStep.default_role !== 'requester'
-                        ) {
-                          loadMembers();
-                          setImplementationMode(user?.person_id ? 'self' : 'auto');
-                          setImplementationAssignee(undefined);
-                        }
-                        setCompletingTask(s);
-                      }}
-                    >
-                      {t('itsm.completeStep')}
-                    </Button>
-                  )}
-                </Space>
-              ),
-            }))}
-          />
-        </Card>
-      )}
+      {/* 2. SLA 履约罗盘 */}
+      <Card size="small" className="bezel-card" title="SLA 履约罗盘">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}>
+          {/* 响应 SLA */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>响应 SLA 目标</span>
+            <span className="font-mono" style={{ fontWeight: 600 }}>
+              {detail.sla_response_min != null ? t('itsm.unit.minutes', { n: detail.sla_response_min }) : '-'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>实际响应时间</span>
+            <Space size={6}>
+              <span className="font-mono">{detail.actual_response_min != null ? t('itsm.unit.minutes', { n: detail.actual_response_min }) : '-'}</span>
+              {detail.sla_response_met === true && <Tag color="green" style={{ margin: 0 }}>{t('itsm.sla.met')}</Tag>}
+              {detail.sla_response_met === false && <Tag color="red" style={{ margin: 0 }}>{t('itsm.sla.overdue')}</Tag>}
+            </Space>
+          </div>
 
-      <Card title={t('itsm.basicInfo')} size="small">
-        <Descriptions column={2} size="small" bordered>
-          <Descriptions.Item label={t('itsm.f.serviceItem')}>{detail.service_item_name ?? '-'}</Descriptions.Item>
-          <Descriptions.Item label={t('itsm.ticket.serviceLine')}>{detail.service_line ?? '-'}</Descriptions.Item>
-          <Descriptions.Item label={t('itsm.f.submitter')}>
-            {detail.submitter_name ?? '-'}
-            {detail.submitter_dept ? `（${detail.submitter_dept}）` : ''}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.f.assignee')}>
-            <Space>
-              {detail.assignee_name ?? '-'}
+          <div style={{ borderTop: '1px solid #f1f5f9', margin: '2px 0' }} />
+
+          {/* 解决 SLA */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>解决 SLA 目标</span>
+            <span className="font-mono" style={{ fontWeight: 600 }}>
+              {detail.sla_resolution_hours != null ? t('itsm.unit.hours', { n: detail.sla_resolution_hours }) : '-'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>实际解决时间</span>
+            <Space size={6}>
+              <span className="font-mono">{detail.actual_resolution_hours != null ? t('itsm.unit.hours', { n: detail.actual_resolution_hours }) : '-'}</span>
+              {detail.sla_resolution_met === true && <Tag color="green" style={{ margin: 0 }}>{t('itsm.sla.met')}</Tag>}
+              {detail.sla_resolution_met === false && <Tag color="red" style={{ margin: 0 }}>{t('itsm.sla.overdue')}</Tag>}
+              {detail.sla_resolution_met == null && detail.sla_warned && <Tag color="orange" style={{ margin: 0 }}>{t('itsm.sla.due')}</Tag>}
+            </Space>
+          </div>
+
+          <div style={{ borderTop: '1px solid #f1f5f9', margin: '2px 0' }} />
+
+          {/* 质量指标 */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>首次解决 (FTF)</span>
+            <span>{detail.first_time_fix == null ? '-' : detail.first_time_fix ? '达成' : '未达成'}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>重开次数</span>
+            <span className="font-mono" style={{ color: (detail.reopen_count ?? 0) > 0 ? '#ef4444' : '#64748b' }}>
+              {detail.reopen_count ?? 0} 次
+            </span>
+          </div>
+        </div>
+      </Card>
+
+      {/* 3. RACI 协同矩阵 */}
+      <Card size="small" className="bezel-card" title="RACI 协同角色">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ color: '#64748b' }}>提报人 (Accountable)</span>
+            <span style={{ fontWeight: 600 }}>{detail.submitter_name ?? '-'}{detail.submitter_dept ? ` (${detail.submitter_dept})` : ''}</span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ color: '#64748b' }}>责任人 (Responsible)</span>
+            <Space size={4}>
+              <span style={{ fontWeight: 600, color: '#2563eb' }}>{detail.assignee_name ?? '-'}</span>
               {!isExample && detail.can_edit !== false && (
                 <Button
                   type="link"
                   size="small"
+                  style={{ padding: 0, fontSize: 12 }}
                   icon={<EditOutlined />}
                   onClick={() => {
                     loadMembers();
@@ -518,6 +534,90 @@ export default function TicketDetail() {
                 </Button>
               )}
             </Space>
+          </div>
+          {detail.ticket_type === 'service_request' && (
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: '#64748b' }}>实施人 (Consulted)</span>
+              <span>{detail.implementation_assignee_name ?? '-'}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ color: '#64748b' }}>服务台产线</span>
+            <span>{detail.service_line ?? '-'}</span>
+          </div>
+        </div>
+      </Card>
+
+      {/* 4. 流程推进时间轴 */}
+      {process && process.steps?.length > 0 && (
+        <Card size="small" className="bezel-card" title={t('itsm.processTitle', { name: process.definition_name })}>
+          <div className="cockpit-timeline">
+            {process.steps.map((s) => {
+              const isDone = s.task_status === '已完成';
+              const isCurrent = s.task_status === '待处理';
+              return (
+                <div key={s.seq} className="cockpit-timeline__item">
+                  <span className={`cockpit-timeline__dot ${isDone ? 'cockpit-timeline__dot--finish' : isCurrent ? 'cockpit-timeline__dot--active' : ''}`} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontWeight: 600, color: '#0f172a' }}>{s.name}</span>
+                      {s.node_type === 'approval' && <Tag color="gold" style={{ fontSize: 10, margin: 0 }}>{t('comp.flow.approval')}</Tag>}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                      {s.assignee_name ?? (s.default_role ? roleLabel(s.default_role) : '-')}
+                      {s.completed_at ? ` · ${fmt(s.completed_at)}` : ''}
+                    </div>
+                    {isCurrent && s.task_id != null && !isExample && canHandleTask(user, s) && (
+                      <Button
+                        size="small"
+                        type="link"
+                        style={{ padding: 0, fontSize: 12, marginTop: 2 }}
+                        onClick={() => {
+                          setTaskComment('');
+                          const firstStep = detail.process?.steps?.[0];
+                          const nextStep = detail.process?.steps?.[1];
+                          if (
+                            detail.ticket_type === 'service_request'
+                            && firstStep?.task_id === s.task_id
+                            && nextStep
+                            && nextStep.default_role !== 'requester'
+                          ) {
+                            loadMembers();
+                            setImplementationMode(user?.person_id ? 'self' : 'auto');
+                            setImplementationAssignee(undefined);
+                          }
+                          setCompletingTask(s);
+                        }}
+                      >
+                        {t('itsm.completeStep')}
+                      </Button>
+                    )}
+                  </div>
+                  <Tag color={isDone ? 'success' : isCurrent ? 'processing' : 'default'} style={{ margin: 0, fontSize: 10 }}>
+                    {isDone ? '已完成' : isCurrent ? '处理中' : '等待'}
+                  </Tag>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+    </aside>
+  );
+
+  const factsTab = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 工单基本信息 */}
+      <Card title={t('itsm.basicInfo')} size="small" className="bezel-card">
+        <Descriptions column={2} size="small" bordered>
+          <Descriptions.Item label={t('itsm.f.serviceItem')}>{detail.service_item_name ?? '-'}</Descriptions.Item>
+          <Descriptions.Item label={t('itsm.ticket.serviceLine')}>{detail.service_line ?? '-'}</Descriptions.Item>
+          <Descriptions.Item label={t('itsm.f.submitter')}>
+            {detail.submitter_name ?? '-'}
+            {detail.submitter_dept ? `（${detail.submitter_dept}）` : ''}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('itsm.f.assignee')}>
+            {detail.assignee_name ?? '-'}
           </Descriptions.Item>
           {detail.ticket_type === 'service_request' && (
             <Descriptions.Item label={t('itsm.ticket.implementationAssignee')}>
@@ -542,37 +642,6 @@ export default function TicketDetail() {
           <Descriptions.Item label={t('itsm.ticket.resolvedAt')} contentStyle={{ whiteSpace: 'nowrap' }}>{fmt(detail.resolved_at)}</Descriptions.Item>
           <Descriptions.Item label={t('itsm.ticket.confirmationDueAt')} contentStyle={{ whiteSpace: 'nowrap' }}>{fmt(detail.confirmation_due_at)}</Descriptions.Item>
           <Descriptions.Item label={t('itsm.ticket.closedAt')} contentStyle={{ whiteSpace: 'nowrap' }}>{fmt(detail.closed_at)}</Descriptions.Item>
-          <Descriptions.Item label={t('itsm.ticket.slaResponseTarget')}>
-            {detail.sla_response_min != null ? t('itsm.unit.minutes', { n: detail.sla_response_min }) : '-'}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.ticket.actualResponse')}>
-            {detail.actual_response_min != null ? (
-              <Space>
-                {t('itsm.unit.minutes', { n: detail.actual_response_min })}
-                {detail.sla_response_met === true && <Tag color="green">{t('itsm.sla.met')}</Tag>}
-                {detail.sla_response_met === false && <Tag color="red">{t('itsm.sla.overdue')}</Tag>}
-              </Space>
-            ) : (
-              '-'
-            )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.ticket.slaResolutionTarget')}>
-            {detail.sla_resolution_hours != null ? t('itsm.unit.hours', { n: detail.sla_resolution_hours }) : '-'}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.ticket.actualResolution')}>
-            {detail.actual_resolution_hours != null ? (
-              <Space>
-                {t('itsm.unit.hours', { n: detail.actual_resolution_hours })}
-                {detail.sla_resolution_met === true && <Tag color="green">{t('itsm.sla.met')}</Tag>}
-                {detail.sla_resolution_met === false && <Tag color="red">{t('itsm.sla.overdue')}</Tag>}
-                {detail.sla_resolution_met == null && detail.sla_warned && <Tag color="orange">{t('itsm.sla.due')}</Tag>}
-              </Space>
-            ) : detail.sla_warned ? (
-              <Tag color="orange">{t('itsm.sla.dueMark')}</Tag>
-            ) : (
-              '-'
-            )}
-          </Descriptions.Item>
           <Descriptions.Item label={t('itsm.ticket.reopenCount')}>{detail.reopen_count ?? 0}</Descriptions.Item>
           <Descriptions.Item label={t('itsm.ticket.firstTimeFix')}>
             {detail.first_time_fix == null ? '-' : detail.first_time_fix ? t('common.yes') : t('common.no')}
@@ -620,8 +689,9 @@ export default function TicketDetail() {
         </Descriptions>
       </Card>
 
+      {/* 附件 */}
       {detail.ticket_type === 'service_request' && (
-        <Card title={t('itsm.ticket.attachments')} size="small">
+        <Card title={t('itsm.ticket.attachments')} size="small" className="bezel-card">
           {attachments.length === 0 ? (
             <Typography.Text type="secondary">{t('itsm.ticket.noAttachments')}</Typography.Text>
           ) : (
@@ -640,8 +710,9 @@ export default function TicketDetail() {
         </Card>
       )}
 
+      {/* 变更专属信息 */}
       {isChange && (
-        <Card title={t('itsm.ticket.changeInfo')} size="small">
+        <Card title={t('itsm.ticket.changeInfo')} size="small" className="bezel-card">
           <Descriptions column={2} size="small" bordered>
             <Descriptions.Item label={t('itsm.ticket.changeType')}>{detail.change_type ? et.changeType(detail.change_type) : '-'}</Descriptions.Item>
             <Descriptions.Item label={t('itsm.ticket.riskLevel')}>{detail.risk_level ? et.riskGrade(detail.risk_level) : '-'}</Descriptions.Item>
@@ -662,8 +733,9 @@ export default function TicketDetail() {
         </Card>
       )}
 
+      {/* 根因与解决方案 */}
       {(detail.solution || detail.root_cause) && (
-        <Card title={t('itsm.ticket.solutionRootCause')} size="small">
+        <Card title={t('itsm.ticket.solutionRootCause')} size="small" className="bezel-card">
           <Descriptions column={1} size="small" bordered>
             {detail.solution && (
               <Descriptions.Item label={t('itsm.ticket.solution')}>
@@ -682,16 +754,72 @@ export default function TicketDetail() {
           </Descriptions>
         </Card>
       )}
+    </div>
+  );
 
+  const relationsTab = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <RecordRelationsPanel entityType="ticket" entityId={detail.id} />
+    </div>
+  );
 
+  const costTab = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <InvestmentPanel
         subjectType="ticket"
         subjectId={detail.id}
         lifecycleStage="run"
         readOnly={isExample}
       />
+    </div>
+  );
 
+  return (
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {isExample && <ExampleAlert />}
+      <DocumentTypeHint documentType={detail.ticket_type as TicketType} />
+
+      {/* 顶部轻量业务横幅 */}
+      <Card size="small" className="bezel-card">
+        <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <Space size="middle" wrap>
+            <Button icon={<ArrowLeftOutlined />} onClick={() => goBack(TYPE_LIST_PATH[detail.ticket_type as TicketType] ?? '/itsm/tickets')}>
+              {t('itsm.back')}
+            </Button>
+            <Tag color="geekblue" style={{ fontSize: 13, padding: '2px 8px', fontWeight: 600 }}>
+              {detail.ticket_code}
+            </Tag>
+            <Typography.Title level={4} style={{ margin: 0, display: 'inline-block' }}>
+              {detail.title}
+            </Typography.Title>
+            <Badge status={statusBadge(detail.status)} text={detail.status_name || detail.status} />
+            <Tag color={PRIORITY_COLORS[detail.priority]} className="priority-pill">{detail.priority}</Tag>
+            <Tag color={TICKET_TYPE_COLORS[detail.ticket_type as TicketType]}>
+              {et.ticketType(detail.ticket_type)}
+            </Tag>
+          </Space>
+          <Space size={8}>
+            <span style={{ fontSize: 12, color: '#64748b' }}>服务项：{detail.service_item_name ?? '-'}</span>
+          </Space>
+        </Space>
+      </Card>
+
+      {/* 双栏协同驾驶舱 */}
+      <Row gutter={[20, 20]} className="cockpit-shell">
+        <Col xs={24} xl={16} xxl={17} className="cockpit-main">
+          <Tabs
+            defaultActiveKey="facts"
+            items={[
+              { key: 'facts', label: '工单事实与详情', children: factsTab },
+              { key: 'relations', label: '关联单据与流转', children: relationsTab },
+              { key: 'cost', label: '运营投入台账', children: costTab },
+            ]}
+          />
+        </Col>
+        <Col xs={24} xl={8} xxl={7} className="cockpit-rail">
+          {renderActionRail()}
+        </Col>
+      </Row>
       {/* 状态流转 Modal */}
       <Modal
         title={transition ? `${transition.to_name}` : ''}
@@ -850,6 +978,6 @@ export default function TicketDetail() {
         <Input.TextArea rows={3} maxLength={500} value={closeReason} onChange={(e) => setCloseReason(e.target.value)}
           placeholder={t('itsm.ticket.closeReasonPlaceholder')} />
       </Modal>
-</Space>
+    </div>
   );
 }

@@ -1140,46 +1140,85 @@ export default function ProjectDetail() {
   // ----- 概述 -----
   const overviewTab = (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <Descriptions column={2} size="small" bordered>
-        <Descriptions.Item label={t('proj.pm')}>{detail.pm_name ?? '-'}</Descriptions.Item>
-        <Descriptions.Item label={t('proj.belongPortfolio')}>{detail.portfolio_name ?? '-'}</Descriptions.Item>
-        <Descriptions.Item label={t('proj.planned')} contentStyle={{ whiteSpace: 'nowrap' }}>
-          {detail.planned_start} ~ {detail.planned_end}
-        </Descriptions.Item>
-        <Descriptions.Item label={t('proj.d.actual')} contentStyle={{ whiteSpace: 'nowrap' }}>
-          {detail.actual_start ?? '-'} ~ {detail.actual_end ?? '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label={t('proj.d.budget')}>{fmt10k(detail.budget_10k)}</Descriptions.Item>
-        <Descriptions.Item label={t('proj.d.actualCost')}>{fmt10k(detail.actual_cost_10k)}</Descriptions.Item>
-        <Descriptions.Item label={t('proj.d.budgetUsageRate')}>
-          <span style={detail.budget_usage != null && detail.budget_usage > 100 ? { color: '#ff4d4f' } : undefined}>
+      {/* 项目关键效能态势脉冲 */}
+      <div className="ticket-stats-strip">
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">整体推进进度</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+            <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
+              {detail.progress ?? 0}%
+            </span>
+            <HealthDot health={detail.health} />
+          </div>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">预算执行达成</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: detail.budget_usage != null && detail.budget_usage > 100 ? '#ef4444' : '#10b981' }}>
             {fmtPct(detail.budget_usage)}
           </span>
-        </Descriptions.Item>
-        <Descriptions.Item label="SPI / CPI">
-          {detail.spi ?? '-'} / {detail.cpi ?? '-'}
-        </Descriptions.Item>
-        <Descriptions.Item label={t('proj.d.deviation')}>
-          {detail.deviation == null ? (
-            '-'
-          ) : (
-            <span style={detail.deviation > 15 ? { color: '#ff4d4f' } : undefined}>
-              {t('proj.pctPoints', { n: detail.deviation })}
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">效能指标 SPI / CPI</span>
+          <span className="ticket-stat-chip__value font-mono">
+            {detail.spi ?? '-'} / {detail.cpi ?? '-'}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">进度偏差 (Deviation)</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: (detail.deviation ?? 0) > 15 ? '#ef4444' : '#64748b' }}>
+            {detail.deviation == null ? '-' : `${detail.deviation}%`}
+          </span>
+        </div>
+        <div className="ticket-stat-chip">
+          <span className="ticket-stat-chip__label">逾期里程碑 / 开放风险</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: (detail.milestone_overdue > 0 || detail.red_risks > 0) ? '#ef4444' : '#64748b' }}>
+            {detail.milestone_overdue > 0 ? `逾期 ${detail.milestone_overdue}` : '0'} / {detail.open_risks ?? 0}
+          </span>
+        </div>
+      </div>
+
+      <Card title={t('proj.basicInfo')} size="small" className="bezel-card">
+        <Descriptions column={2} size="small" bordered>
+          <Descriptions.Item label={t('proj.pm')}>{detail.pm_name ?? '-'}</Descriptions.Item>
+          <Descriptions.Item label={t('proj.belongPortfolio')}>{detail.portfolio_name ?? '-'}</Descriptions.Item>
+          <Descriptions.Item label={t('proj.planned')} contentStyle={{ whiteSpace: 'nowrap' }}>
+            {detail.planned_start} ~ {detail.planned_end}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('proj.d.actual')} contentStyle={{ whiteSpace: 'nowrap' }}>
+            {detail.actual_start ?? '-'} ~ {detail.actual_end ?? '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('proj.d.budget')}>{fmt10k(detail.budget_10k)}</Descriptions.Item>
+          <Descriptions.Item label={t('proj.d.actualCost')}>{fmt10k(detail.actual_cost_10k)}</Descriptions.Item>
+          <Descriptions.Item label={t('proj.d.budgetUsageRate')}>
+            <span style={detail.budget_usage != null && detail.budget_usage > 100 ? { color: '#ff4d4f' } : undefined}>
+              {fmtPct(detail.budget_usage)}
             </span>
-          )}
-        </Descriptions.Item>
-        <Descriptions.Item label={t('proj.d.taskMsRisk')}>
-          {t('proj.ov.tasks', { done: detail.task_done, total: detail.task_total })} ·{' '}
-          {t('proj.ov.milestones', { n: detail.milestone_total })}
-          {detail.milestone_overdue > 0 && (
-            <span style={{ color: '#ff4d4f' }}>{t('proj.ov.overdueParen', { n: detail.milestone_overdue })}</span>
-          )}
-          {' '}· {t('proj.ov.openRisks', { n: detail.open_risks })}
-          {detail.red_risks > 0 && (
-            <span style={{ color: '#ff4d4f' }}>{t('proj.ov.redParen', { n: detail.red_risks })}</span>
-          )}
-        </Descriptions.Item>
-      </Descriptions>
+          </Descriptions.Item>
+          <Descriptions.Item label="SPI / CPI">
+            {detail.spi ?? '-'} / {detail.cpi ?? '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('proj.d.deviation')}>
+            {detail.deviation == null ? (
+              '-'
+            ) : (
+              <span style={detail.deviation > 15 ? { color: '#ff4d4f' } : undefined}>
+                {t('proj.pctPoints', { n: detail.deviation })}
+              </span>
+            )}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('proj.d.taskMsRisk')}>
+            {t('proj.ov.tasks', { done: detail.task_done, total: detail.task_total })} ·{' '}
+            {t('proj.ov.milestones', { n: detail.milestone_total })}
+            {detail.milestone_overdue > 0 && (
+              <span style={{ color: '#ff4d4f' }}>{t('proj.ov.overdueParen', { n: detail.milestone_overdue })}</span>
+            )}
+            {' '}· {t('proj.ov.openRisks', { n: detail.open_risks })}
+            {detail.red_risks > 0 && (
+              <span style={{ color: '#ff4d4f' }}>{t('proj.ov.redParen', { n: detail.red_risks })}</span>
+            )}
+          </Descriptions.Item>
+        </Descriptions>
+      </Card>
 
       {charterCard}
 

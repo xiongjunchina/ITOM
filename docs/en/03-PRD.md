@@ -711,6 +711,8 @@ Task 8C Round 1 makes a valid raw confirmation token and a non-null, parseable e
 6. **Task Management & Bug Tracking Modernization**: Development tasks (requirement tasks, bug fixes, project tasks) and delegated tasks fully adopt `bezel-card` containers, `ticket-stats-strip` pulse headers, and `ticket-filter-bar` search bars with single-line priority pills.
 7. **ITSM Problem, CMDB & Knowledge Alignment**: Problem Management integrates 4-dimension metric strip (Total, Investigating, Known Error, Resolved/Closed); CMDB and Knowledge Base unify search filter bars and double-bezel card styling.
 8. **Dashboard Command Center Pulse**: Replaced neon rainbow widgets with industrial Slate tones and functional highlights; introduced top global pulse metrics strip for active projects, open tickets, implementing requirements, and pending tasks.
+9. **Service Ticket Dual-Column Cockpit**: Rebuilt TicketDetail into a 70% primary canvas and 30% sticky action rail integrating Hero CTA transitions, SLA urgency compass, RACI personnel card, and vertical process timeline.
+10. **Project Executive Pulse & Global Component De-noising**: Integrated a 5-dimension pulse strip into project overview; hardened AntD tables, forms, and descriptions into clean industrial Slate aesthetics.
 
 **Task 8C Round 2**: the shared browser expiry parser requires an explicit `Z`, RFC 3339-shaped, calendar-valid timestamp. JavaScript-normalized invalid day/month/hour values fail closed before an action can become `prepared`; valid leap days and fractional-second UTC values remain accepted.
 

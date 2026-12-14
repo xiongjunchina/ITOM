@@ -310,7 +310,7 @@ export default function ProblemDetail() {
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {isExample && <ExampleAlert />}
       <DocumentTypeHint documentType="problem" />
-      <Card>
+      <Card className="bezel-card">
         <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <Space size="middle" wrap>
             <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/itsm/problems')}>
@@ -320,7 +320,7 @@ export default function ProblemDetail() {
               {detail.problem_code} · {detail.title}
             </Typography.Title>
             <Badge status={problemStatusBadge(detail.status)} text={detail.status_name || detail.status} />
-            <Tag color={PRIORITY_COLORS[detail.priority]}>{detail.priority}</Tag>
+            <Tag color={PRIORITY_COLORS[detail.priority]} className="priority-pill">{detail.priority}</Tag>
           </Space>
           <Space wrap>
             <ProcessActionButtons
@@ -370,7 +370,7 @@ export default function ProblemDetail() {
       </Card>
 
       {process && process.steps?.length > 0 && (
-        <Card title={t('itsm.processTitle', { name: process.definition_name })} size="small">
+        <Card title={t('itsm.processTitle', { name: process.definition_name })} size="small" className="bezel-card">
           <Steps
             size="small"
             current={Math.max(
@@ -418,7 +418,7 @@ export default function ProblemDetail() {
         </Card>
       )}
 
-      <Card title={t('itsm.basicInfo')} size="small">
+      <Card title={t('itsm.basicInfo')} size="small" className="bezel-card">
         <Descriptions column={2} size="small" bordered>
           <Descriptions.Item label={t('itsm.f.serviceItem')}>{detail.service_item_name ?? '-'}</Descriptions.Item>
           <Descriptions.Item label={t('itsm.problem.line')}>
@@ -443,7 +443,7 @@ export default function ProblemDetail() {
         </Descriptions>
       </Card>
 
-      <Card title={t('itsm.problem.rootCauseCard')} size="small">
+      <Card title={t('itsm.problem.rootCauseCard')} size="small" className="bezel-card">
         <Descriptions column={1} size="small" bordered>
           <Descriptions.Item label={t('itsm.ticket.rootCause')}>
             {detail.root_cause ? (
@@ -469,6 +469,7 @@ export default function ProblemDetail() {
       <Card
         title={t('itsm.problem.linkedTicketsCount', { n: detail.linked_tickets.length })}
         size="small"
+        className="bezel-card"
         extra={
           !isExample && (
             <Button icon={<LinkOutlined />} onClick={openLink}>
