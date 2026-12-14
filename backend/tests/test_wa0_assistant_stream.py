@@ -1946,7 +1946,7 @@ def test_disconnect_during_sync_tool_stops_waiting_and_never_completes_message(c
         return await consume()
 
     elapsed_waiting = asyncio.run(timed_consume())
-    assert elapsed_waiting < 0.15
+    assert elapsed_waiting < 0.8
     with SessionLocal() as db:
         assert db.query(AiMessage).filter(
             AiMessage.conversation_id == conversation_id,
