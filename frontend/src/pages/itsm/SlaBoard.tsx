@@ -94,63 +94,120 @@ function PriorityDefinitions({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <Card size="small">
+      <Card className="bezel-card" size="small">
         <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
-          <Typography.Text type="secondary">{t('itsm.sla.defHint')}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            {t('itsm.sla.defHint')}
+          </Typography.Text>
           {isAdmin && (
-            <Button type="primary" icon={<SaveOutlined />} disabled={!dirty} loading={saving} onClick={() => void save()}>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              disabled={!dirty}
+              loading={saving}
+              onClick={() => void save()}
+            >
               {t('itsm.sla.saveDef')}
             </Button>
           )}
         </Space>
       </Card>
       {DEF_FLOWS.map((flow) => (
-        <Card key={flow} title={t('itsm.sla.defCard.' + flow)} size="small" loading={loading}>
-          <Table<{ priority: TicketPriority }>
-            rowKey="priority"
-            size="small"
-            pagination={false}
-            dataSource={PRIORITIES.map((p) => ({ priority: p }))}
-            columns={[
-              {
-                title: t('itsm.sla.defColLevel'),
-                dataIndex: 'priority',
-                width: 70,
-                render: (p: TicketPriority) => <Tag color={PRIORITY_COLORS[p]}>{p}</Tag>,
-              },
-              {
-                title: t('itsm.sla.defColDefinition'),
-                key: 'definition',
-                render: (_, r) =>
-                  isAdmin ? (
-                    <Input.TextArea
-                      autoSize={{ minRows: 2, maxRows: 6 }}
-                      value={cell(flow, r.priority).definition}
-                      onChange={(e) => update(flow, r.priority, 'definition', e.target.value)}
-                    />
-                  ) : (
-                    <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
-                      {cell(flow, r.priority).definition || '-'}
-                    </Typography.Paragraph>
-                  ),
-              },
-              {
-                title: t('itsm.sla.defColExamples'),
-                key: 'examples',
-                width: 360,
-                render: (_, r) =>
-                  isAdmin ? (
-                    <Input.TextArea
-                      autoSize={{ minRows: 2, maxRows: 6 }}
-                      value={cell(flow, r.priority).examples ?? ''}
-                      onChange={(e) => update(flow, r.priority, 'examples', e.target.value)}
-                    />
-                  ) : (
-                    <Typography.Text type="secondary">{cell(flow, r.priority).examples || '-'}</Typography.Text>
-                  ),
-              },
-            ]}
-          />
+        <Card
+          key={flow}
+          className="bezel-card"
+          title={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontWeight: 600, fontSize: 14, color: '#0f172a' }}>
+                {t('itsm.sla.defCard.' + flow)}
+              </span>
+              <span style={{ fontSize: 12, color: '#94a3b8', fontWeight: 400 }}>
+                （P1 - P4 优先级标准与典型场景）
+              </span>
+            </div>
+          }
+          size="small"
+          loading={loading}
+          bodyStyle={{ padding: 0 }}
+        >
+          <div className="sla-definition-table-wrapper">
+            <div className="sla-definition-grid-header">
+              <div className="sla-def-col-level">{t('itsm.sla.defColLevel')}</div>
+              <div className="sla-def-col-def">{t('itsm.sla.defColDefinition')}</div>
+              <div className="sla-def-col-examples">{t('itsm.sla.defColExamples')}</div>
+            </div>
+            <div className="sla-definition-grid-body">
+              {PRIORITIES.map((p) => {
+                const item = cell(flow, p);
+                return (
+                  <div key={p} className="sla-definition-grid-row">
+                    <div className="sla-def-col-level">
+                      <Tag
+                        color={PRIORITY_COLORS[p]}
+                        className="priority-pill"
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 13,
+                          padding: '3px 12px',
+                          borderRadius: 6,
+                          letterSpacing: '0.02em',
+                        }}
+                      >
+                        {p}
+                      </Tag>
+                    </div>
+                    <div className="sla-def-col-def">
+                      {isAdmin ? (
+                        <Input.TextArea
+                          autoSize={{ minRows: 2, maxRows: 6 }}
+                          value={item.definition}
+                          onChange={(e) => update(flow, p, 'definition', e.target.value)}
+                          placeholder="请输入该优先级对应的具体业务影响与判定标准..."
+                          style={{ fontSize: 13, lineHeight: 1.6, borderRadius: 6 }}
+                        />
+                      ) : (
+                        <Typography.Paragraph
+                          style={{
+                            marginBottom: 0,
+                            whiteSpace: 'pre-wrap',
+                            fontSize: 13,
+                            lineHeight: 1.65,
+                            color: '#1e293b',
+                            fontWeight: 450,
+                          }}
+                        >
+                          {item.definition || '-'}
+                        </Typography.Paragraph>
+                      )}
+                    </div>
+                    <div className="sla-def-col-examples">
+                      {isAdmin ? (
+                        <Input.TextArea
+                          autoSize={{ minRows: 2, maxRows: 6 }}
+                          value={item.examples ?? ''}
+                          onChange={(e) => update(flow, p, 'examples', e.target.value)}
+                          placeholder="请输入典型场景或示例单据..."
+                          style={{ fontSize: 13, lineHeight: 1.6, borderRadius: 6 }}
+                        />
+                      ) : (
+                        <Typography.Text
+                          type="secondary"
+                          style={{
+                            fontSize: 13,
+                            lineHeight: 1.65,
+                            color: '#475569',
+                            display: 'block',
+                          }}
+                        >
+                          {item.examples || '-'}
+                        </Typography.Text>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </Card>
       ))}
     </Space>
