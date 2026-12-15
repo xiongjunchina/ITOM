@@ -1,6 +1,157 @@
 .assistant-launcher {
   min-width: 108px;
   box-shadow: none;
+  transition: all 0.2s ease;
+}
+
+.assistant-launcher--active {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border-color: #93c5fd !important;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   AI 原生分屏副驾 (Docked Split-Pane) 容器与交互样式
+   ========================================================================== */
+
+.assistant-docked-pane {
+  flex: 0 0 auto;
+  height: 100%;
+  min-height: 0;
+  background: #ffffff;
+  border-left: 1px solid #e2e8f0;
+  box-shadow: -4px 0 20px rgba(15, 23, 42, 0.04);
+  position: relative;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: assistantSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes assistantSlideIn {
+  from {
+    opacity: 0.8;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.assistant-resizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 20;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.assistant-resizer:hover,
+.assistant-resizer--active {
+  background: #2563eb;
+}
+
+.assistant-pane-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.assistant-pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #edf1f6;
+  flex: 0 0 auto;
+}
+
+.assistant-pane-header__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.assistant-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.assistant-pane-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+
+.assistant-quick-chips {
+  padding: 12px 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assistant-quick-chips__title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.assistant-quick-chips__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.assistant-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.4;
+}
+
+.assistant-quick-chip:hover {
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+}
+
+.assistant-pane-footer {
+  flex: 0 0 auto;
+  padding: 12px 16px 16px;
+  background: #ffffff;
+  border-top: 1px solid #edf1f6;
 }
 
 .assistant-drawer .ant-drawer-body {
@@ -223,6 +374,50 @@ html[data-theme='dark'] .assistant-message--user .assistant-message__body {
 html[data-theme='dark'] .assistant-message--error .assistant-message__body {
   background: #321f21;
   border-color: #86504b;
+}
+
+html[data-theme='dark'] .assistant-launcher--active {
+  background: #1e293b !important;
+  color: #60a5fa !important;
+  border-color: #3b82f6 !important;
+}
+
+html[data-theme='dark'] .assistant-docked-pane {
+  background: #141922;
+  border-left-color: #2b3340;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme='dark'] .assistant-pane-container {
+  background: #10141b;
+}
+
+html[data-theme='dark'] .assistant-pane-header,
+html[data-theme='dark'] .assistant-pane-footer {
+  background: #141922;
+  border-color: #2b3340;
+}
+
+html[data-theme='dark'] .assistant-pane-header__title {
+  color: #f1f5f9;
+}
+
+html[data-theme='dark'] .assistant-context-chip {
+  background: #1e293b;
+  color: #60a5fa;
+  border-color: #3b82f6;
+}
+
+html[data-theme='dark'] .assistant-quick-chip {
+  background: #1e2530;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+html[data-theme='dark'] .assistant-quick-chip:hover {
+  background: #253347;
+  color: #93c5fd;
+  border-color: #3b82f6;
 }
 
 @media (max-width: 760px) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Avatar, Button, Breadcrumb, Dropdown, Layout, Menu, Space, Typography } from 'antd';
+import { Alert, Avatar, Button, Breadcrumb, Dropdown, Grid, Layout, Menu, Space, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import { DownOutlined, InfoCircleOutlined, LogoutOutlined, UserOutlined, SafetyOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SearchOutlined, BookOutlined, FormOutlined } from '@ant-design/icons';
 import { api } from '../api/client';
@@ -15,6 +15,8 @@ import { localized, useBrandingStore } from '../stores/branding';
 import StaffIntakeDrawer from './StaffIntakeDrawer';
 import type { ItDocumentGuideResponse } from './DocumentTypeHint';
 import AssistantLauncher from './assistant/AssistantLauncher';
+import AssistantDrawer from './assistant/AssistantDrawer';
+import { useAssistantStore } from '../stores/assistant';
 
 const { Header, Sider, Content } = Layout;
 
@@ -42,6 +44,8 @@ export default function MainLayout() {
   const t = useT();
   const lang = useLangStore((s) => s.lang);
   const branding = useBrandingStore((s) => s.current?.config);
+  const screens = Grid.useBreakpoint();
+  const { open: assistantOpen, mode: assistantMode } = useAssistantStore();
 
   // 进入布局后刷新一次当前用户信息（token 失效则由拦截器跳登录页）
   const requesterPortal = isRequesterOnly(user);
@@ -181,9 +185,17 @@ export default function MainLayout() {
         </Header>
         {environment?.show_marker && environment.label !== 'production' && <div className="environment-ribbon">{environment.label.toUpperCase()}</div>}
         {announcementActive && <Alert banner closable={branding?.announcement.dismissible} type={branding?.announcement.type === 'maintenance' ? 'warning' : branding.announcement.type} message={announcement} />}
-        <Content className="portal-f__content">
-          <main className="portal-f__inner"><Outlet /></main>
-        </Content>
+        <div className="portal-f__split">
+          <Content className="portal-f__content">
+            <main className="portal-f__inner"><Outlet /></main>
+          </Content>
+          {assistantOpen && assistantMode === 'docked' && screens.lg && (
+            <AssistantDrawer mode="docked" />
+          )}
+        </div>
+        {assistantOpen && (assistantMode === 'drawer' || !screens.lg) && (
+          <AssistantDrawer mode="drawer" />
+        )}
       </Layout>
     );
   }
@@ -240,9 +252,17 @@ export default function MainLayout() {
         </Header>
         {environment?.show_marker && environment.label !== 'production' && <div className="environment-ribbon">{environment.label.toUpperCase()}</div>}
         {announcementActive && <Alert banner closable={branding?.announcement.dismissible} type={branding?.announcement.type === 'maintenance' ? 'warning' : branding.announcement.type} message={announcement} />}
-        <Content className="app-content">
-          <main className="app-content__inner"><Outlet /></main>
-        </Content>
+        <div className="app-workspace-split">
+          <Content className="app-content">
+            <main className="app-content__inner"><Outlet /></main>
+          </Content>
+          {assistantOpen && assistantMode === 'docked' && screens.lg && (
+            <AssistantDrawer mode="docked" />
+          )}
+        </div>
+        {assistantOpen && (assistantMode === 'drawer' || !screens.lg) && (
+          <AssistantDrawer mode="drawer" />
+        )}
         <StaffIntakeDrawer open={staffIntakeOpen} onClose={() => setStaffIntakeOpen(false)} />
       </Layout>
     </Layout>

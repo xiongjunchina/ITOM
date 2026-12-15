@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Drawer, Empty, Grid, Input, Skeleton, Space, Typography } from 'antd';
+import { Alert, Button, Drawer, Empty, Grid, Input, Skeleton, Space, Tooltip, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
-import { DeleteOutlined, RobotOutlined, SendOutlined } from '@ant-design/icons';
+import {
+  BorderRightOutlined,
+  CloseOutlined,
+  CompassOutlined,
+  DeleteOutlined,
+  RobotOutlined,
+  SendOutlined,
+  SplitCellsOutlined,
+} from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AssistantStreamError,
@@ -14,6 +22,7 @@ import {
 import type { AssistantBootstrap, AssistantServerMessage, AssistantSseEvent } from '../../api/types';
 import { useT } from '../../i18n';
 import { useLangStore } from '../../i18n/store';
+import { useAssistantStore, type AssistantViewMode } from '../../stores/assistant';
 import AssistantMessageList, { type AssistantMessageItem, type AssistantTimelineItem } from './AssistantMessageList';
 import type { AssistantActionView } from './AssistantActionCard';
 import {
@@ -21,10 +30,12 @@ import {
   redactAssistantInputForDisplay,
   safeAssistantNavigationPath,
 } from './AssistantContext';
+import './assistant.css';
 
 interface Props {
-  open: boolean;
-  onClose: () => void;
+  open?: boolean;
+  onClose?: () => void;
+  mode?: AssistantViewMode;
 }
 
 interface AssistantConversationTimelineProps {
@@ -138,12 +149,22 @@ function clientMessageId() {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-export default function AssistantDrawer({ open, onClose }: Props) {
+export default function AssistantDrawer({ open, onClose, mode }: Props) {
   const t = useT();
   const lang = useLangStore((state) => state.lang);
   const location = useLocation();
   const navigate = useNavigate();
   const screens = Grid.useBreakpoint();
+
+  const store = useAssistantStore();
+  const isOpen = open !== undefined ? open : store.open;
+  const storeMode = store.mode;
+  const targetMode = mode ?? storeMode;
+  const effectiveMode: AssistantViewMode = screens.lg ? targetMode : 'drawer';
+  const width = store.width;
+  const setWidth = store.setWidth;
+  const setStoreMode = store.setMode;
+
   const inputRef = useRef<TextAreaRef>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [bootstrap, setBootstrap] = useState<AssistantBootstrap | null>(null);
@@ -156,9 +177,10 @@ export default function AssistantDrawer({ open, onClose }: Props) {
   const [sending, setSending] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [fallbackPath, setFallbackPath] = useState<string | null>(null);
+  const [resizing, setResizing] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     let active = true;
     setBootstrapLoading(true);
     setBootstrapError(false);
@@ -167,7 +189,7 @@ export default function AssistantDrawer({ open, onClose }: Props) {
       .catch(() => { if (active) setBootstrapError(true); })
       .finally(() => { if (active) setBootstrapLoading(false); });
     return () => { active = false; };
-  }, [open]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!bootstrapLoading) {
@@ -178,17 +200,26 @@ export default function AssistantDrawer({ open, onClose }: Props) {
     return () => window.clearTimeout(timer);
   }, [bootstrapLoading]);
 
-  const close = () => {
+  const close = useCallback(() => {
     abortRef.current?.abort();
-    onClose();
-  };
+    if (onClose) {
+      onClose();
+    } else {
+      store.setOpen(false);
+    }
+  }, [onClose, store]);
+
+  const toggleViewMode = useCallback(() => {
+    const next: AssistantViewMode = effectiveMode === 'docked' ? 'drawer' : 'docked';
+    setStoreMode(next);
+  }, [effectiveMode, setStoreMode]);
 
   const go = useCallback((path: string) => {
     const safe = safeAssistantNavigationPath(path);
     if (!safe) return;
-    onClose();
+    if (effectiveMode === 'drawer') close();
     navigate(safe);
-  }, [navigate, onClose]);
+  }, [close, effectiveMode, navigate]);
 
   const updateAction = useCallback((next: AssistantActionView) => {
     setItems((current) => current.map((item) => (
@@ -349,6 +380,81 @@ export default function AssistantDrawer({ open, onClose }: Props) {
     window.setTimeout(() => inputRef.current?.focus(), 0);
   };
 
+  const startResize = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setResizing(true);
+    const startX = e.clientX;
+    const startWidth = width;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const delta = startX - moveEvent.clientX;
+      const newWidth = Math.max(380, Math.min(760, startWidth + delta));
+      setWidth(newWidth);
+    };
+
+    const onMouseUp = () => {
+      setResizing(false);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  }, [setWidth, width]);
+
+  // 解析当前页面上下文与快捷提问建议
+  const pageContext = useMemo(() => {
+    return buildAssistantPageContext(location.pathname, {
+      tab: new URLSearchParams(location.search).get('tab') ?? undefined,
+    });
+  }, [location.pathname, location.search]);
+
+  const pageContextLabel = useMemo(() => {
+    switch (pageContext.page_type) {
+      case 'ticket_detail': return lang === 'en' ? 'Ticket Detail' : '工单详情';
+      case 'service_request_list': return lang === 'en' ? 'Tickets' : '服务工单';
+      case 'requirement_detail': return lang === 'en' ? 'Requirement Cockpit' : '需求驾驶舱';
+      case 'requirement_list': return lang === 'en' ? 'Requirements' : '需求列表';
+      case 'project_detail': return lang === 'en' ? 'Project WBS' : '项目协同';
+      case 'project_list': return lang === 'en' ? 'Projects' : '项目管理';
+      case 'sla_board': return lang === 'en' ? 'SLA Radar' : 'SLA看板';
+      case 'cmdb': return lang === 'en' ? 'CMDB Center' : 'CMDB资产';
+      case 'development_tasks': return lang === 'en' ? 'Dev Tasks' : '开发任务';
+      case 'delegated_tasks': return lang === 'en' ? 'Delegated Tasks' : '派驻任务';
+      case 'dashboard': return lang === 'en' ? 'Dashboard' : '总览大屏';
+      default: return lang === 'en' ? 'Current Page' : '当前页面';
+    }
+  }, [pageContext.page_type, lang]);
+
+  const quickChips = useMemo(() => {
+    switch (pageContext.page_type) {
+      case 'requirement_detail':
+        return lang === 'en'
+          ? ['Audit architecture compliance & DMC', 'Breakdown agile WBS tasks', 'Summarize requirement facts']
+          : ['评估需求方案与DMC边界', '一键拆解敏捷开发任务', '提炼核心诉求与验收标准'];
+      case 'ticket_detail':
+        return lang === 'en'
+          ? ['Analyze SLA fulfillment risk', 'Draft technical solution', 'Check associated CMDB assets']
+          : ['分析本工单SLA履约时限', '起草技术处理方案建议', '核验关联CMDB资产配置'];
+      case 'project_detail':
+        return lang === 'en'
+          ? ['Analyze WBS milestone risk', 'Review deliverables & gates', 'Check budget & actual effort']
+          : ['分析WBS里程碑延期风险', '梳理关键阶段交付物归档', '核查人力工时与预算偏离'];
+      case 'sla_board':
+        return lang === 'en'
+          ? ['List overdue tickets today', 'Team SLA breach forecast']
+          : ['汇总今日超时预警工单', '分析团队SLA达成走势'];
+      case 'dashboard':
+        return lang === 'en'
+          ? ['Summarize my pending tasks', 'IT operations radar overview']
+          : ['汇总今日待我处理事项', '查看IT运营综合健康度'];
+      default:
+        return lang === 'en'
+          ? ['How do I use this page?', 'Search related tickets & requirements']
+          : ['介绍当前页面的核心功能', '快捷检索相关的单据与记录'];
+    }
+  }, [pageContext.page_type, lang]);
+
   const body = useMemo(() => {
     if (bootstrapLoading) return showSkeleton ? <Skeleton active paragraph={{ rows: 7 }} /> : <div className="assistant-loading-placeholder" />;
     if (bootstrapError) {
@@ -380,80 +486,174 @@ export default function AssistantDrawer({ open, onClose }: Props) {
         onNavigate={go}
       />
     );
-  }, [bootstrap, bootstrapError, bootstrapLoading, go, items, sending, showSkeleton, t, updateAction]);
+  }, [bootstrap, bootstrapError, bootstrapLoading, close, go, items, sending, showSkeleton, t, updateAction]);
 
   const composerDisabled = bootstrapLoading || bootstrapError || !bootstrap?.enabled;
 
-  return (
-    <Drawer
-      className="assistant-drawer"
-      title={
-        <Space>
-          <RobotOutlined />
-          <span>{t('assistant.title')}</span>
-        </Space>
-      }
-      extra={
+  const headerTitle = (
+    <Space size={8}>
+      <RobotOutlined style={{ color: '#2563eb', fontSize: 16 }} />
+      <span style={{ fontWeight: 600 }}>{t('assistant.title')}</span>
+      <span className="assistant-context-chip" title={t('assistant.context.badge')}>
+        <CompassOutlined style={{ fontSize: 11 }} />
+        {pageContextLabel}
+      </span>
+    </Space>
+  );
+
+  const headerExtra = (
+    <Space size={4}>
+      {screens.lg && (
+        <Tooltip
+          title={effectiveMode === 'docked' ? t('assistant.mode.switchToDrawer') : t('assistant.mode.switchToDocked')}
+          placement="bottom"
+        >
+          <Button
+            type="text"
+            size="small"
+            icon={effectiveMode === 'docked' ? <BorderRightOutlined /> : <SplitCellsOutlined />}
+            aria-label={effectiveMode === 'docked' ? t('assistant.mode.switchToDrawer') : t('assistant.mode.switchToDocked')}
+            onClick={toggleViewMode}
+          />
+        </Tooltip>
+      )}
+      <Tooltip title={t('assistant.newConversation')} placement="bottom">
         <Button
           type="text"
+          size="small"
           icon={<DeleteOutlined />}
           aria-label={t('assistant.newConversation')}
           loading={resetting}
           disabled={sending || resetting || items.length === 0}
           onClick={() => void resetConversation()}
+        />
+      </Tooltip>
+      <Tooltip title={t('assistant.mode.close')} placement="bottom">
+        <Button
+          type="text"
+          size="small"
+          icon={<CloseOutlined />}
+          aria-label={t('assistant.mode.close')}
+          onClick={close}
+        />
+      </Tooltip>
+    </Space>
+  );
+
+  const quickChipsSection = items.length === 0 && !bootstrapLoading && !!bootstrap?.enabled ? (
+    <div className="assistant-quick-chips">
+      <span className="assistant-quick-chips__title">{t('assistant.quickChips.title')}</span>
+      <div className="assistant-quick-chips__list">
+        {quickChips.map((chip) => (
+          <button
+            key={chip}
+            type="button"
+            className="assistant-quick-chip"
+            onClick={() => {
+              setDraft(chip);
+              inputRef.current?.focus();
+            }}
+          >
+            {chip}
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
+  const composerSection = (
+    <div className="assistant-composer">
+      {fallbackPath && (
+        <Alert
+          type="info"
+          showIcon
+          message={t('assistant.fallback.message')}
+          action={<Button size="small" onClick={() => go(fallbackPath)}>{t('assistant.fallback.action')}</Button>}
+        />
+      )}
+      <label className="assistant-visually-hidden" htmlFor="assistant-message-input">{t('assistant.input.label')}</label>
+      <Input.TextArea
+        ref={inputRef}
+        id="assistant-message-input"
+        value={draft}
+        rows={3}
+        maxLength={8000}
+        showCount
+        disabled={composerDisabled}
+        placeholder={t('assistant.input.placeholder')}
+        onChange={(event) => setDraft(event.target.value)}
+        onPressEnter={(event) => {
+          if (!event.shiftKey) {
+            event.preventDefault();
+            void send();
+          }
+        }}
+      />
+      <div className="assistant-composer__footer">
+        <Typography.Text type="secondary">{t('assistant.input.securityHint')}</Typography.Text>
+        <Button
+          type="primary"
+          icon={<SendOutlined />}
+          loading={sending}
+          disabled={composerDisabled || !draft.trim()}
+          onClick={() => void send()}
         >
-          {screens.md ? t('assistant.newConversation') : null}
+          {t('assistant.send')}
         </Button>
-      }
-      width={screens.sm ? 480 : '100%'}
-      open={open}
+      </div>
+    </div>
+  );
+
+  // 分屏停靠模式（Docked Split-Pane）
+  if (effectiveMode === 'docked') {
+    if (!isOpen) return null;
+    return (
+      <aside
+        className="assistant-docked-pane"
+        style={{ width }}
+        aria-label={t('assistant.title')}
+      >
+        <div
+          className={`assistant-resizer ${resizing ? 'assistant-resizer--active' : ''}`}
+          onMouseDown={startResize}
+          title="拖拽调节宽度"
+        />
+        <div className="assistant-pane-container">
+          <div className="assistant-pane-header">
+            <div className="assistant-pane-header__title">{headerTitle}</div>
+            {headerExtra}
+          </div>
+          <div className="assistant-pane-body">
+            {quickChipsSection}
+            {body}
+          </div>
+          <div className="assistant-pane-footer">
+            {composerSection}
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  // 抽屉浮窗模式（Floating Drawer）
+  return (
+    <Drawer
+      className="assistant-drawer"
+      title={headerTitle}
+      extra={headerExtra}
+      width={screens.sm ? Math.min(width, 560) : '100%'}
+      open={isOpen}
       onClose={close}
       destroyOnClose={false}
       keyboard
-      footer={
-        <div className="assistant-composer">
-          {fallbackPath && (
-            <Alert
-              type="info"
-              showIcon
-              message={t('assistant.fallback.message')}
-              action={<Button size="small" onClick={() => go(fallbackPath)}>{t('assistant.fallback.action')}</Button>}
-            />
-          )}
-          <label className="assistant-visually-hidden" htmlFor="assistant-message-input">{t('assistant.input.label')}</label>
-          <Input.TextArea
-            ref={inputRef}
-            id="assistant-message-input"
-            value={draft}
-            rows={3}
-            maxLength={8000}
-            showCount
-            disabled={composerDisabled}
-            placeholder={t('assistant.input.placeholder')}
-            onChange={(event) => setDraft(event.target.value)}
-            onPressEnter={(event) => {
-              if (!event.shiftKey) {
-                event.preventDefault();
-                void send();
-              }
-            }}
-          />
-          <div className="assistant-composer__footer">
-            <Typography.Text type="secondary">{t('assistant.input.securityHint')}</Typography.Text>
-            <Button
-              type="primary"
-              icon={<SendOutlined />}
-              loading={sending}
-              disabled={composerDisabled || !draft.trim()}
-              onClick={() => void send()}
-            >
-              {t('assistant.send')}
-            </Button>
-          </div>
-        </div>
-      }
+      footer={<div className="assistant-pane-footer">{composerSection}</div>}
     >
-      {body}
+      <div className="assistant-pane-container">
+        <div className="assistant-pane-body">
+          {quickChipsSection}
+          {body}
+        </div>
+      </div>
     </Drawer>
   );
 }

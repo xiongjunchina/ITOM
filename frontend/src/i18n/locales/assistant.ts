@@ -48,6 +48,13 @@ export const zh: Dict = {
   'assistant.action.status.expired': '已过期',
   'assistant.action.status.conflict': '状态冲突',
   'assistant.action.status.failed': '未成功',
+  'assistant.mode.docked': '分屏副驾模式',
+  'assistant.mode.drawer': '抽屉浮窗模式',
+  'assistant.mode.switchToDrawer': '切换为抽屉浮层',
+  'assistant.mode.switchToDocked': '切换为分屏副驾',
+  'assistant.mode.close': '收起助手',
+  'assistant.context.badge': '当前上下文',
+  'assistant.quickChips.title': '快捷协同建议',
 };
 
 export const en: Dict = {
@@ -98,4 +105,11 @@ export const en: Dict = {
   'assistant.action.status.expired': 'Expired',
   'assistant.action.status.conflict': 'State conflict',
   'assistant.action.status.failed': 'Not successful',
+  'assistant.mode.docked': 'Docked split-pane mode',
+  'assistant.mode.drawer': 'Floating drawer mode',
+  'assistant.mode.switchToDrawer': 'Switch to floating drawer',
+  'assistant.mode.switchToDocked': 'Switch to docked split-pane',
+  'assistant.mode.close': 'Collapse assistant',
+  'assistant.context.badge': 'Context',
+  'assistant.quickChips.title': 'Suggested actions',
 };
