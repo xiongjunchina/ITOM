@@ -1409,11 +1409,28 @@ html[data-theme='dark'] .app-content .ant-card { border-color: #2b3038; box-shad
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transition: border-color 0.15s ease;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ticket-stat-chip:hover {
   border-color: #cbd5e1;
+}
+
+.ticket-stat-chip--clickable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.ticket-stat-chip--clickable:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  transform: translateY(-1px);
+}
+
+.ticket-stat-chip--active {
+  border-color: #2563eb !important;
+  background: #f0f7ff !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
 }
 
 .ticket-stat-chip__label {

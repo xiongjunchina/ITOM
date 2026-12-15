@@ -255,11 +255,11 @@ export default function ActiveTaskList() {
       width: 240,
       render: (_, r) => r.requirement_id ? (
         <Link to={`/requirements/${r.requirement_id}`}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <span className="font-mono text-xs text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200" style={{ fontSize: 11 }}>
             {r.requirement_code}
-          </Typography.Text>
-          <div>
-            <Typography.Text ellipsis style={{ maxWidth: 200 }}>
+          </span>
+          <div style={{ marginTop: 3 }}>
+            <Typography.Text ellipsis style={{ maxWidth: 210, fontWeight: 500 }}>
               {r.requirement_title}
             </Typography.Text>
           </div>
@@ -348,23 +348,39 @@ export default function ActiveTaskList() {
   return (
     <div className="bezel-card" style={{ padding: 16 }}>
       <div className="ticket-stats-strip">
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === undefined ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus(undefined)}
+          title="点击查看全部任务"
+        >
           <span className="ticket-stat-chip__label">全部任务</span>
           <span className="ticket-stat-chip__value font-mono">{taskStats.total}</span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '进行中' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === '进行中' ? undefined : '进行中'))}
+          title="点击筛选进行中任务"
+        >
           <span className="ticket-stat-chip__label">进行中</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
             {taskStats.inProgress}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '待处理' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === '待处理' ? undefined : '待处理'))}
+          title="点击筛选待处理任务"
+        >
           <span className="ticket-stat-chip__label">待排期 / 待处理</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#64748b' }}>
             {taskStats.pending}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '已完成' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === '已完成' ? undefined : '已完成'))}
+          title="点击筛选已完成任务"
+        >
           <span className="ticket-stat-chip__label">已完成</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
             {taskStats.done}

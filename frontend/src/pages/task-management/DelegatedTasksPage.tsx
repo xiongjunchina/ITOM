@@ -240,7 +240,18 @@ export default function DelegatedTasksPage() {
   };
 
   const columns: ColumnsType<WorkTaskRow> = [
-    { title: t('task.code'), dataIndex: 'task_code', width: 140, render: (value, row) => <Button type="link" size="small" style={{ padding: 0 }} onClick={() => void openDetail(row)}>{value}</Button> },
+    {
+      title: t('task.code'),
+      dataIndex: 'task_code',
+      width: 145,
+      render: (value, row) => (
+        <Button type="link" size="small" style={{ padding: 0 }} onClick={() => void openDetail(row)}>
+          <span className="font-mono text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+            {value}
+          </span>
+        </Button>
+      ),
+    },
     { title: t('task.title'), dataIndex: 'title', width: 260, ellipsis: true },
     { title: t('task.taskType'), dataIndex: 'task_type', width: 110 },
     { title: t('task.assignee'), dataIndex: 'assignee_name', width: 110, render: (v) => v || '-' },
@@ -301,23 +312,39 @@ export default function DelegatedTasksPage() {
   return (
     <Card className="bezel-card" title={t('menu./task-management/delegated')}>
       <div className="ticket-stats-strip">
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === undefined ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus(undefined)}
+          title="点击查看全部委派任务"
+        >
           <span className="ticket-stat-chip__label">全部委派任务</span>
           <span className="ticket-stat-chip__value font-mono">{delegatedStats.total}</span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '执行' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === '执行' ? undefined : '执行'))}
+          title="点击筛选执行中任务"
+        >
           <span className="ticket-stat-chip__label">执行与排期中</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
             {delegatedStats.active}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '登记' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === '登记' ? undefined : '登记'))}
+          title="点击筛选待确认登记任务"
+        >
           <span className="ticket-stat-chip__label">待确认登记</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#64748b' }}>
             {delegatedStats.pending}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '关闭' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === '关闭' ? undefined : '关闭'))}
+          title="点击筛选已完成/关闭任务"
+        >
           <span className="ticket-stat-chip__label">已完成 / 关闭</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
             {delegatedStats.closed}

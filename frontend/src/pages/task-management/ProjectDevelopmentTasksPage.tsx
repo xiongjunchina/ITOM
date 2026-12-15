@@ -215,7 +215,19 @@ export default function ProjectDevelopmentTasksPage() {
   });
 
   const columns: ColumnsType<ProjectDevelopmentTaskRow> = useMemo(() => [
-    { title: t('task.code'), dataIndex: 'task_code', width: 150, sorter: (a, b) => a.task_code.localeCompare(b.task_code), render: (value, row) => <Button type="link" size="small" style={{ padding: 0 }} onClick={() => void openDetail(row)}>{value}</Button> },
+    {
+      title: t('task.code'),
+      dataIndex: 'task_code',
+      width: 155,
+      sorter: (a, b) => a.task_code.localeCompare(b.task_code),
+      render: (value, row) => (
+        <Button type="link" size="small" style={{ padding: 0 }} onClick={() => void openDetail(row)}>
+          <span className="font-mono text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+            {value}
+          </span>
+        </Button>
+      ),
+    },
     { title: t('task.title'), dataIndex: 'title', width: 240, ellipsis: true },
     { title: t('task.registrar'), dataIndex: 'registrar_name', width: 110, render: (value) => value || '-' },
     { title: t('task.registeredAt'), dataIndex: 'created_at', width: 155, sorter: (a, b) => dayjs(a.created_at).valueOf() - dayjs(b.created_at).valueOf(), render: (value) => dayjs(value).format('YYYY-MM-DD HH:mm') },
@@ -259,23 +271,39 @@ export default function ProjectDevelopmentTasksPage() {
 
   return <div className="bezel-card" style={{ padding: 16 }}>
     <div className="ticket-stats-strip">
-      <div className="ticket-stat-chip">
+      <div
+        className={`ticket-stat-chip ticket-stat-chip--clickable ${status === undefined ? 'ticket-stat-chip--active' : ''}`}
+        onClick={() => setStatus(undefined)}
+        title="点击查看全部项目任务"
+      >
         <span className="ticket-stat-chip__label">全部项目任务</span>
         <span className="ticket-stat-chip__value font-mono">{projTaskStats.total}</span>
       </div>
-      <div className="ticket-stat-chip">
+      <div
+        className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '进行中' ? 'ticket-stat-chip--active' : ''}`}
+        onClick={() => setStatus((curr) => (curr === '进行中' ? undefined : '进行中'))}
+        title="点击筛选进行中任务"
+      >
         <span className="ticket-stat-chip__label">进行中</span>
         <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
           {projTaskStats.doing}
         </span>
       </div>
-      <div className="ticket-stat-chip">
+      <div
+        className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '待处理' ? 'ticket-stat-chip--active' : ''}`}
+        onClick={() => setStatus((curr) => (curr === '待处理' ? undefined : '待处理'))}
+        title="点击筛选待处理任务"
+      >
         <span className="ticket-stat-chip__label">待处理</span>
         <span className="ticket-stat-chip__value font-mono" style={{ color: '#64748b' }}>
           {projTaskStats.pending}
         </span>
       </div>
-      <div className="ticket-stat-chip">
+      <div
+        className={`ticket-stat-chip ticket-stat-chip--clickable ${status === '已完成' ? 'ticket-stat-chip--active' : ''}`}
+        onClick={() => setStatus((curr) => (curr === '已完成' ? undefined : '已完成'))}
+        title="点击筛选已完成任务"
+      >
         <span className="ticket-stat-chip__label">已完成</span>
         <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
           {projTaskStats.done}

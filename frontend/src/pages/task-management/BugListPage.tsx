@@ -319,7 +319,25 @@ export default function BugListPage() {
   };
 
   const columns: ColumnsType<BugRow> = useMemo(() => [
-    { title: t('task.bug.code'), dataIndex: 'bug_code', width: 150, fixed: 'left', sorter: (a, b) => a.bug_code.localeCompare(b.bug_code), render: (value, row) => <Button type="link" size="small" style={{ padding: 0 }} onClick={() => void refreshDetail(row.id)}>{value}</Button> },
+    {
+      title: t('task.bug.code'),
+      dataIndex: 'bug_code',
+      width: 155,
+      fixed: 'left',
+      sorter: (a, b) => a.bug_code.localeCompare(b.bug_code),
+      render: (value, row) => (
+        <Button
+          type="link"
+          size="small"
+          style={{ padding: 0 }}
+          onClick={() => void refreshDetail(row.id)}
+        >
+          <span className="font-mono text-xs text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+            {value}
+          </span>
+        </Button>
+      ),
+    },
     { title: t('task.title'), dataIndex: 'title', width: 260, ellipsis: true },
     { title: t('task.registrar'), dataIndex: 'reporter_name', width: 110, render: (v) => v || '-' },
     { title: t('task.registeredAt'), dataIndex: 'created_at', width: 155, sorter: (a, b) => dayjs(a.created_at).valueOf() - dayjs(b.created_at).valueOf(), render: (v) => dayjs(v).format('YYYY-MM-DD HH:mm') },
@@ -363,29 +381,49 @@ export default function BugListPage() {
   return (
     <div className="bezel-card" style={{ padding: 16 }}>
       <div className="ticket-stats-strip">
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === undefined ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus(undefined)}
+          title="点击查看全部 Bug 缺陷"
+        >
           <span className="ticket-stat-chip__label">全部 Bug 缺陷</span>
           <span className="ticket-stat-chip__value font-mono">{bugStats.total}</span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === 'registered' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === 'registered' ? undefined : 'registered'))}
+          title="点击筛选待确认缺陷"
+        >
           <span className="ticket-stat-chip__label">待确认</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: bugStats.pending > 0 ? '#f59e0b' : '#64748b' }}>
             {bugStats.pending}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === 'fixing' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === 'fixing' ? undefined : 'fixing'))}
+          title="点击筛选开发修复中缺陷"
+        >
           <span className="ticket-stat-chip__label">开发修复中</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
             {bugStats.fixing}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === 'resolved' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === 'resolved' ? undefined : 'resolved'))}
+          title="点击筛选待验证关闭缺陷"
+        >
           <span className="ticket-stat-chip__label">待验证关闭</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#7c3aed' }}>
             {bugStats.verifying}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === 'closed' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => setStatus((curr) => (curr === 'closed' ? undefined : 'closed'))}
+          title="点击筛选已关闭缺陷"
+        >
           <span className="ticket-stat-chip__label">已关闭 / 已修复</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
             {bugStats.closed}

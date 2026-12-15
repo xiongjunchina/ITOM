@@ -21,6 +21,22 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+// 模块级错误通知防抖状态，防止并发请求超时时多弹窗刷屏
+let lastErrorMsg = '';
+let lastErrorTime = 0;
+
+export function notifyError(msg: string) {
+  const now = Date.now();
+  // 1.5 秒内相同错误消息静默防抖
+  if (msg === lastErrorMsg && now - lastErrorTime < 1500) {
+    return;
+  }
+  lastErrorMsg = msg;
+  lastErrorTime = now;
+  // 通过 key 保证相同 key 的通知原地更新而非垂直堆叠
+  message.error({ content: msg, key: msg });
+}
+
 // 响应拦截：401 清 token 跳登录页；其余错误统一提示
 http.interceptors.response.use(
   (response) => response,
@@ -41,8 +57,14 @@ http.interceptors.response.use(
           body = undefined;
         }
       }
-      const msg = body?.error?.message || error.message || '请求失败';
-      message.error(msg);
+      let rawMsg = body?.error?.message || error.message || '请求失败';
+      let msg = rawMsg;
+      if (error.code === 'ECONNABORTED' || rawMsg.includes('timeout') || rawMsg.includes('15000ms')) {
+        msg = '网络请求超时，请检查网络连接或稍后重试';
+      } else if (rawMsg === 'Network Error' || error.message === 'Network Error') {
+        msg = '网络连接异常，无法连接到服务器';
+      }
+      notifyError(msg);
     }
     return Promise.reject(error);
   },
@@ -54,7 +76,7 @@ async function request<T>(config: AxiosRequestConfig): Promise<Envelope<T>> {
   const env = resp.data;
   if (!env || env.success === false) {
     const msg = env?.error?.message || '请求失败';
-    message.error(msg);
+    notifyError(msg);
     throw new Error(msg);
   }
   return env;

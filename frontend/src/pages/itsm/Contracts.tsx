@@ -151,7 +151,18 @@ export default function Contracts() {
   };
 
   const columns: ColumnsType<Contract> = [
-    { title: t('itsm.f.code'), dataIndex: 'code', width: 140, fixed: 'left', onCell: () => ({ className: 'cell-nowrap' }) },
+    {
+      title: t('itsm.f.code'),
+      dataIndex: 'code',
+      width: 145,
+      fixed: 'left',
+      onCell: () => ({ className: 'cell-nowrap' }),
+      render: (v: string) => (
+        <span className="font-mono text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+          {v}
+        </span>
+      ),
+    },
     {
       title: t('itsm.f.name'),
       dataIndex: 'name',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, Input, Popconfirm, Select, Space, Tag, Upload, message } from 'antd';
 import type { UploadProps } from 'antd';
@@ -70,10 +70,16 @@ export default function Knowledge() {
     {
       title: t('itsm.f.code'),
       dataIndex: 'article_code',
-      width: 140,
+      width: 145,
       fixed: 'left',
       onCell: () => ({ className: 'cell-nowrap' }),
-      render: (v: string, r) => <Link to={`/itsm/knowledge/${r.id}`}>{v}</Link>,
+      render: (v: string, r) => (
+        <Link to={`/itsm/knowledge/${r.id}`}>
+          <span className="font-mono text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+            {v}
+          </span>
+        </Link>
+      ),
     },
     {
       title: t('itsm.f.title'),
@@ -165,6 +171,12 @@ export default function Knowledge() {
       : []),
   ];
 
+  const kbStats = useMemo(() => {
+    const published = items.filter((i) => i.status === 'published').length;
+    const draft = items.filter((i) => i.status === 'draft').length;
+    return { total, published, draft };
+  }, [items, total]);
+
   return (
     <Card
       className="bezel-card"
@@ -175,6 +187,37 @@ export default function Knowledge() {
         </Button>
       }
     >
+      <div className="ticket-stats-strip">
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === undefined ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => { setPage(1); setStatus(undefined); }}
+          title="点击查看全部知识库"
+        >
+          <span className="ticket-stat-chip__label">全部知识库文档</span>
+          <span className="ticket-stat-chip__value font-mono">{total}</span>
+        </div>
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === 'published' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => { setPage(1); setStatus((curr) => (curr === 'published' ? undefined : 'published')); }}
+          title="点击筛选已发布文档"
+        >
+          <span className="ticket-stat-chip__label">已发布知识库</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
+            {status === 'published' ? total : kbStats.published}
+          </span>
+        </div>
+        <div
+          className={`ticket-stat-chip ticket-stat-chip--clickable ${status === 'draft' ? 'ticket-stat-chip--active' : ''}`}
+          onClick={() => { setPage(1); setStatus((curr) => (curr === 'draft' ? undefined : 'draft')); }}
+          title="点击筛选草稿箱"
+        >
+          <span className="ticket-stat-chip__label">草稿箱</span>
+          <span className="ticket-stat-chip__value font-mono" style={{ color: '#f59e0b' }}>
+            {status === 'draft' ? total : kbStats.draft}
+          </span>
+        </div>
+      </div>
+
       <div className="ticket-filter-bar">
         <Space wrap size={10}>
           <Input.Search
