@@ -16,7 +16,7 @@ import {
   message,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { api } from '../../api/client';
 import type { BusinessDomain, Department, Member } from '../../api/types';
 import { useT } from '../../i18n';
@@ -27,6 +27,7 @@ interface DomainForm {
   name: string;
   description?: string;
   owner_id?: string | null;
+  team_member_ids?: string[];
   business_bdo_id?: string | null;
   department_ids: string[];
   include_children: boolean;
@@ -52,14 +53,6 @@ export default function BusinessDomains() {
   const [editing, setEditing] = useState<BusinessDomain | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<DomainForm>();
-
-  const [teamTarget, setTeamTarget] = useState<BusinessDomain | null>(null);
-  const [teamIds, setTeamIds] = useState<string[]>([]);
-  const [savingTeam, setSavingTeam] = useState(false);
-  const [departmentTarget, setDepartmentTarget] = useState<BusinessDomain | null>(null);
-  const [departmentIds, setDepartmentIds] = useState<string[]>([]);
-  const [includeChildren, setIncludeChildren] = useState(true);
-  const [savingDepartments, setSavingDepartments] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -148,6 +141,7 @@ export default function BusinessDomains() {
       name: record.name,
       description: record.description ?? undefined,
       owner_id: record.owner_id ?? undefined,
+      team_member_ids: (record.members ?? []).map((m) => m.id),
       business_bdo_id: record.business_bdo_id ?? undefined,
       department_ids: (record.departments ?? []).map((d) => d.id),
       include_children: (record.departments ?? []).some((d) => d.include_children) || (record.departments ?? []).length === 0,
@@ -169,66 +163,26 @@ export default function BusinessDomains() {
     };
     setSaving(true);
     try {
+      let domainId = editing?.id;
       if (editing) {
         await api.patch(`/admin/business-domains/${editing.id}`, payload);
-        message.success(t('admin.domains.updated'));
       } else {
-        await api.post('/admin/business-domains', { code: values.code, ...payload });
-        message.success(t('admin.domains.created'));
+        const created = await api.post<{ id: string }>('/admin/business-domains', { code: values.code, ...payload });
+        domainId = created.id;
       }
+      // 统一提交服务团队成员，一次性完成完整配置
+      if (domainId) {
+        await api.put(`/admin/business-domains/${domainId}/members`, {
+          person_ids: values.team_member_ids ?? [],
+        });
+      }
+      message.success(editing ? t('admin.domains.updated') : t('admin.domains.created'));
       setModalOpen(false);
       void load();
     } catch {
       // 已统一提示
     } finally {
       setSaving(false);
-    }
-  };
-
-  const openTeam = (record: BusinessDomain) => {
-    setTeamTarget(record);
-    setTeamIds((record.members ?? []).map((m) => m.id));
-  };
-
-  const handleSaveTeam = async () => {
-    if (!teamTarget) return;
-    setSavingTeam(true);
-    try {
-      await api.put(`/admin/business-domains/${teamTarget.id}/members`, {
-        person_ids: teamIds,
-      });
-      message.success(t('admin.domains.teamUpdated'));
-      setTeamTarget(null);
-      void load();
-    } catch {
-      // 已统一提示
-    } finally {
-      setSavingTeam(false);
-    }
-  };
-
-  const openDepartments = (record: BusinessDomain) => {
-    const assigned = record.departments ?? [];
-    setDepartmentTarget(record);
-    setDepartmentIds(assigned.map((d) => d.id));
-    setIncludeChildren(assigned.some((d) => d.include_children) || assigned.length === 0);
-  };
-
-  const handleSaveDepartments = async () => {
-    if (!departmentTarget) return;
-    setSavingDepartments(true);
-    try {
-      await api.put(`/admin/business-domains/${departmentTarget.id}/departments`, {
-        department_ids: departmentIds,
-        include_children: includeChildren,
-      });
-      message.success(t('admin.domains.departmentsUpdated'));
-      setDepartmentTarget(null);
-      void load();
-    } catch {
-      // 已统一提示
-    } finally {
-      setSavingDepartments(false);
     }
   };
 
@@ -251,7 +205,16 @@ export default function BusinessDomains() {
   };
 
   const columns: ColumnsType<BusinessDomain> = [
-    { title: t('admin.common.code'), dataIndex: 'code', width: 140 },
+    {
+      title: t('admin.common.code'),
+      dataIndex: 'code',
+      width: 140,
+      render: (v: string) => (
+        <span className="font-mono text-xs text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+          {v}
+        </span>
+      ),
+    },
     { title: t('admin.common.name'), dataIndex: 'name', width: 180 },
     {
       title: t('admin.domains.owner'),
@@ -312,20 +275,15 @@ export default function BusinessDomains() {
     {
       title: t('common.actions'),
       key: 'action',
-      width: 240,
+      width: 120,
+      fixed: 'right',
       render: (_, record) => (
-        <Space>
+        <Space size={4}>
           <Button type="link" size="small" onClick={() => openEdit(record)}>
             {t('common.edit')}
           </Button>
-          <Button type="link" size="small" onClick={() => openTeam(record)}>
-            {t('admin.domains.manageTeam')}
-          </Button>
-          <Button type="link" size="small" onClick={() => openDepartments(record)}>
-            {t('admin.domains.manageDepartments')}
-          </Button>
           <Popconfirm title={t('admin.domains.deleteConfirm')} onConfirm={() => void handleDelete(record)}>
-            <Button type="link" danger size="small" icon={<DeleteOutlined />}>
+            <Button type="link" danger size="small">
               {t('common.delete')}
             </Button>
           </Popconfirm>
@@ -393,6 +351,24 @@ export default function BusinessDomains() {
               options={ownerOptions}
             />
           </Form.Item>
+          <Form.Item
+            name="team_member_ids"
+            label={t('admin.domains.team')}
+            extra="从数字化团队中选择担任此业务域服务团队的成员（支持多选）"
+          >
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder={t('admin.domains.selectTeam')}
+              options={members.map((m) => ({
+                value: m.id,
+                label: m.department_name ? `${m.name}（${m.department_name}）` : m.name,
+              }))}
+              maxTagCount="responsive"
+            />
+          </Form.Item>
           <Form.Item name="department_ids" label={t('admin.domains.departments')}>
             <TreeSelect
               treeDataSimpleMode
@@ -429,56 +405,6 @@ export default function BusinessDomains() {
             <InputNumber min={0} style={{ width: '100%' }} />
           </Form.Item>
         </Form>
-      </Modal>
-
-      <Modal
-        title={t('admin.domains.teamTitle', { name: teamTarget?.name ?? '' })}
-        open={!!teamTarget}
-        onOk={() => void handleSaveTeam()}
-        confirmLoading={savingTeam}
-        onCancel={() => setTeamTarget(null)}
-        destroyOnClose
-      >
-        <Select
-          mode="multiple"
-          style={{ width: '100%' }}
-          value={teamIds}
-          onChange={setTeamIds}
-          optionFilterProp="label"
-          placeholder={t('admin.domains.selectTeam')}
-          options={members.map((m) => ({
-            value: m.id,
-            label: m.department_name ? `${m.name}（${m.department_name}）` : m.name,
-          }))}
-        />
-      </Modal>
-
-      <Modal
-        title={t('admin.domains.departmentsTitle', { name: departmentTarget?.name ?? '' })}
-        open={!!departmentTarget}
-        onOk={() => void handleSaveDepartments()}
-        confirmLoading={savingDepartments}
-        onCancel={() => setDepartmentTarget(null)}
-        destroyOnClose
-      >
-        <Alert type="info" showIcon message={t('admin.domains.departmentsHint')} style={{ marginBottom: 16 }} />
-        <TreeSelect
-          treeDataSimpleMode
-          treeData={departmentTree}
-          treeCheckable
-          showCheckedStrategy={TreeSelect.SHOW_PARENT}
-          value={departmentIds}
-          onChange={setDepartmentIds}
-          showSearch
-          treeNodeFilterProp="title"
-          maxTagCount="responsive"
-          placeholder={t('admin.domains.selectDepartments')}
-          style={{ width: '100%', marginBottom: 20 }}
-        />
-        <Space style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span>{t('admin.domains.includeChildren')}</span>
-          <Switch checked={includeChildren} onChange={setIncludeChildren} />
-        </Space>
       </Modal>
     </Card>
   );
