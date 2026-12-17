@@ -11,7 +11,7 @@ export const zh: Dict = {
   'proj.tab.list': '项目列表',
   'proj.tab.portfolios': '项目组合',
   'proj.totalN': '共 {n} 条',
-  'proj.back': '返回',
+  'proj.back': '返回汇总',
 
   // 列表筛选与操作
   'proj.searchPlaceholder': '搜索编号/名称',
@@ -423,7 +423,7 @@ export const en: Dict = {
   'proj.tab.list': 'Projects',
   'proj.tab.portfolios': 'Portfolios',
   'proj.totalN': '{n} total',
-  'proj.back': 'Back',
+  'proj.back': 'Back to List',
 
   // List filters & actions
   'proj.searchPlaceholder': 'Search code / name',

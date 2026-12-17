@@ -290,7 +290,19 @@ export default function Requirements() {
               page_size: pageSize,
             });
       setItems(res.items);
-      saveListNavigationContext('requirements', res.items.map((item) => item.id));
+      saveListNavigationContext('requirements', {
+        listPath: '/requirements/overview',
+        endpoint: '/requirements',
+        params: {
+          ...base,
+          status: status || undefined,
+          decision: decision || undefined,
+        },
+        page: view === 'board' ? 1 : page,
+        pageSize: view === 'board' ? 200 : pageSize,
+        total: res.total,
+        items: res.items.map((item) => item.id),
+      });
       setTotal(res.total);
     } catch {
       // 已统一提示

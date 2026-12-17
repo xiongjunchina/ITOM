@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type DragEvent as ReactDragEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -43,7 +43,6 @@ import {
 } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { api } from '../../api/client';
-import { useGoBack } from '../../utils/nav';
 import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useT } from '../../i18n';
 import { useEnums } from '../../i18n/enums';
@@ -359,7 +358,7 @@ export default function ProjectDetail() {
   const t = useT();
   const et = useEnums();
   const { id } = useParams<{ id: string }>();
-  const goBack = useGoBack();
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
 
   const [detail, setDetail] = useState<ProjectDetailData | null>(null);
@@ -2667,7 +2666,7 @@ export default function ProjectDetail() {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <Space size={8} wrap style={{ marginBottom: 6 }}>
-              <Button icon={<ArrowLeftOutlined />} size="small" onClick={() => goBack('/projects/list')}>
+              <Button icon={<ArrowLeftOutlined />} size="small" onClick={() => navigate('/projects/list')}>
                 {t('proj.back')}
               </Button>
               <AdjacentRecordNavigator

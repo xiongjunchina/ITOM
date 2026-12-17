@@ -207,7 +207,20 @@ function ProjectList() {
         scope: mineOnly ? 'mine' : undefined,
       });
       setItems(res.items);
-      saveListNavigationContext('projects', res.items.map((item) => item.id));
+      saveListNavigationContext('projects', {
+        listPath: '/projects/list',
+        endpoint: '/projects',
+        params: {
+          q: q || undefined,
+          status: status || undefined,
+          portfolio_id: portfolioId || undefined,
+          scope: mineOnly ? 'mine' : undefined,
+        },
+        page,
+        pageSize,
+        total: res.total,
+        items: res.items.map((item) => item.id),
+      });
       setTotal(res.total);
     } catch {
       // 已统一提示

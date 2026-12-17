@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Badge,
   Button,
@@ -19,7 +19,6 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import Table from '../../components/SortableTable';
 import { ArrowLeftOutlined, LinkOutlined } from '@ant-design/icons';
-import { useGoBack } from '../../utils/nav';
 import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useProcessTaskView } from '../../utils/processTaskView';
 import { isRequesterOnly } from '../../components/menu';
@@ -58,7 +57,7 @@ const NEEDS_ROOT_CAUSE = new Set(['known_error', 'resolved']);
 
 export default function ProblemDetail() {
   const { id } = useParams<{ id: string }>();
-  const goBack = useGoBack();
+  const navigate = useNavigate();
   const user = useAuthStore((st) => st.user);
   const t = useT();
 
@@ -316,7 +315,7 @@ export default function ProblemDetail() {
       <Card className="bezel-card" bodyStyle={{ padding: '16px 20px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <Space size="middle" wrap>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/itsm/problems')}>
+            <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/itsm/problems')}>
               {t('itsm.back')}
             </Button>
             <AdjacentRecordNavigator

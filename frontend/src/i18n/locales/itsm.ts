@@ -4,7 +4,7 @@ import type { Dict } from '../dict';
 export const zh: Dict = {
   // 通用（itsm 内复用）
   'itsm.total': '共 {n} 条',
-  'itsm.back': '返回',
+  'itsm.back': '返回汇总',
   'itsm.add': '添加',
   'itsm.view': '查看',
   'itsm.none': '暂无',
@@ -424,7 +424,7 @@ export const zh: Dict = {
 export const en: Dict = {
   // Common (reused within itsm)
   'itsm.total': '{n} total',
-  'itsm.back': 'Back',
+  'itsm.back': 'Back to List',
   'itsm.add': 'Add',
   'itsm.view': 'View',
   'itsm.none': 'None',

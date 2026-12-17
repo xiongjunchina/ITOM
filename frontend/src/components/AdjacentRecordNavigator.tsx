@@ -1,7 +1,88 @@
-import { useEffect, useMemo } from 'react';
-import { Button, Tooltip, Space, Typography } from 'antd';
-import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, InputNumber, Space, Spin, Tooltip } from 'antd';
+import {
+  DoubleLeftOutlined,
+  DoubleRightOutlined,
+  LeftOutlined,
+  RightOutlined,
+} from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../api/client';
+
+export interface StoredNavigationContext {
+  scope: string;
+  listPath: string;
+  endpoint: string;
+  params: Record<string, unknown>;
+  pageSize: number;
+  total: number;
+  loadedMap: Record<number, string>;
+  updatedAt: number;
+}
+
+export interface SaveListNavigationContextOptions {
+  listPath: string;
+  endpoint: string;
+  params: Record<string, unknown>;
+  page: number;
+  pageSize: number;
+  total: number;
+  items: Array<string | number>;
+}
+
+export function saveListNavigationContext(
+  scope: string,
+  options: SaveListNavigationContextOptions,
+) {
+  if (typeof window === 'undefined' || !scope) return;
+  try {
+    const key = `nav_context:${scope}`;
+    let loadedMap: Record<number, string> = {};
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      try {
+        const prev = JSON.parse(raw) as StoredNavigationContext;
+        // 如果端点与核心查询参数一致，则合并已加载缓存
+        if (
+          prev.endpoint === options.endpoint &&
+          JSON.stringify(prev.params) === JSON.stringify(options.params)
+        ) {
+          loadedMap = prev.loadedMap || {};
+        }
+      } catch {
+        loadedMap = {};
+      }
+    }
+    const baseIndex = (options.page - 1) * options.pageSize;
+    options.items.forEach((item, idx) => {
+      loadedMap[baseIndex + idx] = String(item);
+    });
+
+    const context: StoredNavigationContext = {
+      scope,
+      listPath: options.listPath,
+      endpoint: options.endpoint,
+      params: options.params,
+      pageSize: options.pageSize,
+      total: options.total,
+      loadedMap,
+      updatedAt: Date.now(),
+    };
+    sessionStorage.setItem(key, JSON.stringify(context));
+  } catch {
+    // sessionStorage quota or security
+  }
+}
+
+export function getStoredNavigationContext(scope: string): StoredNavigationContext | null {
+  if (typeof window === 'undefined' || !scope) return null;
+  try {
+    const raw = sessionStorage.getItem(`nav_context:${scope}`);
+    return raw ? (JSON.parse(raw) as StoredNavigationContext) : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface AdjacentRecordNavigatorProps {
   /** 业务域上下文标识，如 'tickets' | 'requirements' | 'projects' | 'problems' */
@@ -14,39 +95,6 @@ export interface AdjacentRecordNavigatorProps {
   disabled?: boolean;
 }
 
-export function saveListNavigationContext(scope: string, ids: Array<string | number>) {
-  if (typeof window === 'undefined' || !scope || !ids?.length) return;
-  try {
-    sessionStorage.setItem(`nav_context:${scope}`, JSON.stringify(ids.map(String)));
-  } catch {
-    // sessionStorage quota or security restrictions
-  }
-}
-
-export function getAdjacentRecords(scope: string, currentId: string | number | undefined) {
-  if (typeof window === 'undefined' || !currentId || !scope) {
-    return { prevId: null, nextId: null, currentIndex: -1, totalCount: 0 };
-  }
-  try {
-    const raw = sessionStorage.getItem(`nav_context:${scope}`);
-    if (!raw) return { prevId: null, nextId: null, currentIndex: -1, totalCount: 0 };
-    const ids: string[] = JSON.parse(raw);
-    const strId = String(currentId);
-    const index = ids.indexOf(strId);
-    if (index === -1) {
-      return { prevId: null, nextId: null, currentIndex: -1, totalCount: ids.length };
-    }
-    return {
-      prevId: index > 0 ? ids[index - 1] : null,
-      nextId: index < ids.length - 1 ? ids[index + 1] : null,
-      currentIndex: index,
-      totalCount: ids.length,
-    };
-  } catch {
-    return { prevId: null, nextId: null, currentIndex: -1, totalCount: 0 };
-  }
-}
-
 export default function AdjacentRecordNavigator({
   scope,
   currentId,
@@ -54,11 +102,81 @@ export default function AdjacentRecordNavigator({
   disabled = false,
 }: AdjacentRecordNavigatorProps) {
   const navigate = useNavigate();
-
-  const { prevId, nextId, currentIndex, totalCount } = useMemo(
-    () => getAdjacentRecords(scope, currentId),
-    [scope, currentId],
+  const [context, setContext] = useState<StoredNavigationContext | null>(() =>
+    getStoredNavigationContext(scope),
   );
+  const [fetching, setFetching] = useState(false);
+
+  // 监听当前记录在缓存中的全局索引
+  const currentIndex = useMemo(() => {
+    if (!context || !currentId) return -1;
+    const strId = String(currentId);
+    const entry = Object.entries(context.loadedMap).find(([_, id]) => id === strId);
+    return entry ? Number(entry[0]) : -1;
+  }, [context, currentId]);
+
+  const total = context?.total ?? 0;
+  const [inputNum, setInputNum] = useState<number>(currentIndex + 1);
+
+  useEffect(() => {
+    if (currentIndex >= 0) {
+      setInputNum(currentIndex + 1);
+    }
+  }, [currentIndex]);
+
+  const jumpToIndex = useCallback(
+    async (targetIndex: number) => {
+      if (!context || targetIndex < 0 || targetIndex >= total || targetIndex === currentIndex) {
+        return;
+      }
+      // 1. 如果目标已在缓存中，直接就地无刷新跳转（replace: true，不污染浏览器历史栈）
+      if (context.loadedMap[targetIndex]) {
+        navigate(onNavigatePath(context.loadedMap[targetIndex]), { replace: true });
+        return;
+      }
+
+      // 2. 如果目标属于跨页未加载数据，自动异步向后端请求该页
+      setFetching(true);
+      try {
+        const targetPage = Math.floor(targetIndex / context.pageSize) + 1;
+        const res = await api.getList<{ id: string | number }>(context.endpoint, {
+          ...context.params,
+          page: targetPage,
+          page_size: context.pageSize,
+        });
+
+        const nextLoadedMap = { ...context.loadedMap };
+        const baseIndex = (targetPage - 1) * context.pageSize;
+        res.items.forEach((item, idx) => {
+          nextLoadedMap[baseIndex + idx] = String(item.id);
+        });
+
+        const nextContext: StoredNavigationContext = {
+          ...context,
+          total: res.total,
+          loadedMap: nextLoadedMap,
+          updatedAt: Date.now(),
+        };
+        sessionStorage.setItem(`nav_context:${scope}`, JSON.stringify(nextContext));
+        setContext(nextContext);
+
+        const targetId = nextLoadedMap[targetIndex];
+        if (targetId) {
+          navigate(onNavigatePath(targetId), { replace: true });
+        }
+      } catch {
+        // 请求失败保持当前
+      } finally {
+        setFetching(false);
+      }
+    },
+    [context, currentIndex, navigate, onNavigatePath, scope, total],
+  );
+
+  const canPrev = currentIndex > 0;
+  const canNext = currentIndex >= 0 && currentIndex < total - 1;
+  const canFastPrev = currentIndex > 0;
+  const canFastNext = currentIndex >= 0 && currentIndex < total - 1;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -73,71 +191,154 @@ export default function AdjacentRecordNavigator({
       ) {
         return;
       }
-      if (e.key === '[' && prevId && !disabled) {
+
+      if (e.shiftKey && (e.key === '{' || e.key === '[') && canFastPrev && !disabled && !fetching) {
         e.preventDefault();
-        navigate(onNavigatePath(prevId));
-      } else if (e.key === ']' && nextId && !disabled) {
+        void jumpToIndex(Math.max(0, currentIndex - 10));
+      } else if (e.shiftKey && (e.key === '}' || e.key === ']') && canFastNext && !disabled && !fetching) {
         e.preventDefault();
-        navigate(onNavigatePath(nextId));
+        void jumpToIndex(Math.min(total - 1, currentIndex + 10));
+      } else if (!e.shiftKey && e.key === '[' && canPrev && !disabled && !fetching) {
+        e.preventDefault();
+        void jumpToIndex(currentIndex - 1);
+      } else if (!e.shiftKey && e.key === ']' && canNext && !disabled && !fetching) {
+        e.preventDefault();
+        void jumpToIndex(currentIndex + 1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [prevId, nextId, disabled, onNavigatePath, navigate]);
+  }, [
+    canFastNext,
+    canFastPrev,
+    canNext,
+    canPrev,
+    currentIndex,
+    disabled,
+    fetching,
+    jumpToIndex,
+    total,
+  ]);
 
-  // 若没有列表上下文，则静默不显示，保持页面清爽
-  if (totalCount <= 0 || currentIndex === -1) {
+  // 若没有列表上下文，则静默不显示
+  if (total <= 0 || currentIndex === -1) {
     return null;
   }
 
   return (
     <Space
-      size={4}
+      size={2}
       className="adjacent-record-nav"
       align="center"
       style={{
-        background: 'rgba(241, 245, 249, 0.8)',
+        background: 'rgba(241, 245, 249, 0.85)',
         padding: '2px 6px',
         borderRadius: 6,
-        border: '1px solid #e2e8f0',
+        border: '1px solid #cbd5e1',
+        display: 'inline-flex',
+        alignItems: 'center',
       }}
     >
-      <Tooltip title={prevId ? '上一条 (快捷键: [ )' : '已是第一条'}>
+      {/* 快退 10 条 */}
+      <Tooltip title={canFastPrev ? '快退 10 条 (Shift + [ )' : '无法快退'}>
+        <Button
+          size="small"
+          type="text"
+          icon={<DoubleLeftOutlined style={{ fontSize: 11 }} />}
+          disabled={!canFastPrev || disabled || fetching}
+          onClick={() => void jumpToIndex(Math.max(0, currentIndex - 10))}
+          aria-label="快退10条"
+          style={{ width: 22, height: 24, padding: 0 }}
+        />
+      </Tooltip>
+
+      {/* 上一条 */}
+      <Tooltip title={canPrev ? '上一条 ([ )' : '已是第一条'}>
         <Button
           size="small"
           type="text"
           icon={<LeftOutlined style={{ fontSize: 11 }} />}
-          disabled={!prevId || disabled}
-          onClick={() => prevId && navigate(onNavigatePath(prevId))}
+          disabled={!canPrev || disabled || fetching}
+          onClick={() => void jumpToIndex(currentIndex - 1)}
           aria-label="上一条"
-          style={{ width: 24, height: 24, padding: 0 }}
+          style={{ width: 22, height: 24, padding: 0 }}
         />
       </Tooltip>
-      <Typography.Text
-        type="secondary"
-        style={{
-          fontSize: 12,
-          userSelect: 'none',
-          padding: '0 2px',
-          whiteSpace: 'nowrap',
-          fontFamily: 'monospace',
-          fontWeight: 600,
-          color: '#475569',
-        }}
-      >
-        {currentIndex + 1} / {totalCount}
-      </Typography.Text>
-      <Tooltip title={nextId ? '下一条 (快捷键: ] )' : '已是最后一条'}>
+
+      {/* 序号跳转与全局总数 */}
+      <Space size={2} align="center">
+        <InputNumber
+          size="small"
+          min={1}
+          max={total}
+          controls={false}
+          value={inputNum}
+          onChange={(val) => setInputNum(val ?? currentIndex + 1)}
+          onPressEnter={(e) => {
+            const target = Number((e.target as HTMLInputElement).value);
+            if (target >= 1 && target <= total) {
+              void jumpToIndex(target - 1);
+            }
+          }}
+          onBlur={(e) => {
+            const target = Number((e.target as HTMLInputElement).value);
+            if (target >= 1 && target <= total && target - 1 !== currentIndex) {
+              void jumpToIndex(target - 1);
+            } else {
+              setInputNum(currentIndex + 1);
+            }
+          }}
+          disabled={disabled || fetching}
+          style={{
+            width: Math.max(38, String(total).length * 8 + 18),
+            textAlign: 'center',
+            height: 22,
+            padding: 0,
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+        />
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: '#64748b',
+            userSelect: 'none',
+            paddingRight: 2,
+            fontFamily: 'monospace',
+          }}
+        >
+          / {total}
+        </span>
+      </Space>
+
+      {/* 下一条 */}
+      <Tooltip title={canNext ? '下一条 (] )' : '已是最后一条'}>
         <Button
           size="small"
           type="text"
           icon={<RightOutlined style={{ fontSize: 11 }} />}
-          disabled={!nextId || disabled}
-          onClick={() => nextId && navigate(onNavigatePath(nextId))}
+          disabled={!canNext || disabled || fetching}
+          onClick={() => void jumpToIndex(currentIndex + 1)}
           aria-label="下一条"
-          style={{ width: 24, height: 24, padding: 0 }}
+          style={{ width: 22, height: 24, padding: 0 }}
         />
       </Tooltip>
+
+      {/* 快进 10 条 */}
+      <Tooltip title={canFastNext ? '快进 10 条 (Shift + ] )' : '无法快进'}>
+        <Button
+          size="small"
+          type="text"
+          icon={<DoubleRightOutlined style={{ fontSize: 11 }} />}
+          disabled={!canFastNext || disabled || fetching}
+          onClick={() => void jumpToIndex(Math.min(total - 1, currentIndex + 10))}
+          aria-label="快进10条"
+          style={{ width: 22, height: 24, padding: 0 }}
+        />
+      </Tooltip>
+
+      {fetching && <Spin size="small" style={{ marginLeft: 4 }} />}
     </Space>
   );
 }

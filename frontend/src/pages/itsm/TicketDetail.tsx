@@ -33,7 +33,6 @@ import ProcessActionButtons from '../../components/ProcessActionButtons';
 import InvestmentPanel from '../../components/investment/InvestmentPanel';
 import { canHandleTask, hasPermission, useAuthStore } from '../../stores/auth';
 import { useRoleOptions } from '../../utils/roleOptions';
-import { useGoBack } from '../../utils/nav';
 import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useProcessTaskView } from '../../utils/processTaskView';
 import { isRequesterOnly } from '../../components/menu';
@@ -70,7 +69,6 @@ function statusBadge(status: string): 'default' | 'success' | 'error' | 'warning
 export default function TicketDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const goBack = useGoBack();
   const user = useAuthStore((s) => s.user);
   const t = useT();
   const et = useEnums();
@@ -784,7 +782,7 @@ export default function TicketDetail() {
       <Card size="small" className="bezel-card">
         <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <Space size="middle" wrap>
-            <Button icon={<ArrowLeftOutlined />} onClick={() => goBack(TYPE_LIST_PATH[detail.ticket_type as TicketType] ?? '/itsm/tickets')}>
+            <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(TYPE_LIST_PATH[detail.ticket_type as TicketType] ?? '/itsm/tickets')}>
               {t('itsm.back')}
             </Button>
             <AdjacentRecordNavigator

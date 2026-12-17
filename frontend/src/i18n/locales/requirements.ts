@@ -55,7 +55,7 @@ export const zh: Dict = {
   'req.created': '需求 {code} 已登记',
 
   // 详情：头部 / 流转
-  'req.back': '返回',
+  'req.back': '返回汇总',
   'req.notFound': '需求不存在或无权查看',
   'req.confirmTransitionTitle': '确认执行「{name}」？',
   'req.confirmTransitionContent': '需求状态将变更为「{name}」。',
@@ -414,7 +414,7 @@ export const en: Dict = {
   'req.created': 'Requirement {code} registered',
 
   // Detail: header / transition
-  'req.back': 'Back',
+  'req.back': 'Back to List',
   'req.notFound': 'Requirement not found or no access',
   'req.confirmTransitionTitle': 'Proceed with "{name}"?',
   'req.confirmTransitionContent': 'The requirement status will change to "{name}".',

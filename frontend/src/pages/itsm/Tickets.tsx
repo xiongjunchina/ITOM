@@ -237,7 +237,21 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
         scope: mineOnly ? 'mine' : undefined,
       });
       setItems(res.items);
-      saveListNavigationContext('tickets', res.items.map((item) => item.id));
+      saveListNavigationContext('tickets', {
+        listPath: window.location.pathname || '/itsm/tickets',
+        endpoint: '/tickets',
+        params: {
+          q: q || undefined,
+          status: status || undefined,
+          ticket_type: fixedType,
+          priority: priority || undefined,
+          scope: mineOnly ? 'mine' : undefined,
+        },
+        page,
+        pageSize,
+        total: res.total,
+        items: res.items.map((item) => item.id),
+      });
       setTotal(res.total);
       setStatusOptions((prev) => {
         const next = { ...prev };

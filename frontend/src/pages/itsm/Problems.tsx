@@ -77,7 +77,19 @@ export default function Problems() {
         priority: priority || undefined,
       });
       setItems(res.items);
-      saveListNavigationContext('problems', res.items.map((item) => item.id));
+      saveListNavigationContext('problems', {
+        listPath: '/itsm/problems',
+        endpoint: '/problems',
+        params: {
+          q: q || undefined,
+          status: status || undefined,
+          priority: priority || undefined,
+        },
+        page,
+        pageSize,
+        total: res.total,
+        items: res.items.map((item) => item.id),
+      });
       setTotal(res.total);
     } catch {
       // 已统一提示

@@ -40,7 +40,6 @@ import {
 } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { api } from '../../api/client';
-import { useGoBack } from '../../utils/nav';
 import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useProcessTaskView } from '../../utils/processTaskView';
 import { isRequesterOnly } from '../../components/menu';
@@ -683,7 +682,6 @@ export default function RequirementDetail() {
   const et = useEnums();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const goBack = useGoBack();
   const user = useAuthStore((s) => s.user);
   const [dmcReviewOpen, setDmcReviewOpen] = useState(false);
   const [dmcReviewing, setDmcReviewing] = useState(false);
@@ -2002,7 +2000,7 @@ export default function RequirementDetail() {
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <div>
               <Space size={8} wrap style={{ marginBottom: 6 }}>
-                <Button size="small" icon={<ArrowLeftOutlined />} onClick={() => goBack('/requirements/overview')}>
+                <Button size="small" icon={<ArrowLeftOutlined />} onClick={() => navigate('/requirements/overview')}>
                   {t('req.back')}
                 </Button>
                 <AdjacentRecordNavigator
