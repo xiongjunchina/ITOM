@@ -335,7 +335,18 @@ function WbsInlineRemarksEditor({
       title="双击就地编辑备注"
     >
       {value ? (
-        <Tooltip title={value}>{value}</Tooltip>
+        <Tooltip title={value} placement="topLeft">
+          <div
+            style={{
+              maxWidth: 150,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {value}
+          </div>
+        </Tooltip>
       ) : (
         <span style={{ color: '#94a3b8' }}>-</span>
       )}
@@ -1460,20 +1471,75 @@ export default function ProjectDetail() {
       ),
     },
     { title: t('proj.wbs.col.code'), dataIndex: 'wbs_code', width: 90 },
-    { title: t('proj.wbs.col.name'), dataIndex: 'name', width: 200, ellipsis: true },
+    {
+      title: t('proj.wbs.col.name'),
+      dataIndex: 'name',
+      width: 200,
+      ellipsis: true,
+      render: (v: string) => (
+        v ? (
+          <Tooltip title={v} placement="topLeft">
+            <span style={{ maxWidth: 190, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {v}
+            </span>
+          </Tooltip>
+        ) : '-'
+      ),
+    },
     {
       title: t('proj.wbs.col.wbsDict'),
       dataIndex: 'wbs_dict',
-      width: 160,
+      width: 200,
       ellipsis: true,
-      render: (v: string | null) => (v ? <Tooltip title={v}>{v}</Tooltip> : '-'),
+      render: (v: string | null) => (
+        v ? (
+          <Tooltip title={v} placement="topLeft">
+            <div
+              style={{
+                maxWidth: 200,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                wordBreak: 'break-word',
+                whiteSpace: 'normal',
+                lineHeight: 1.4,
+                fontSize: 12,
+                color: '#334155',
+              }}
+            >
+              {v}
+            </div>
+          </Tooltip>
+        ) : '-'
+      ),
     },
     {
       title: t('proj.wbs.col.deliverable'),
       dataIndex: 'deliverable',
       width: 160,
       ellipsis: true,
-      render: (v: string | null) => (v ? <Tooltip title={v}>{v}</Tooltip> : '-'),
+      render: (v: string | null) => (
+        v ? (
+          <Tooltip title={v} placement="topLeft">
+            <div
+              style={{
+                maxWidth: 160,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                wordBreak: 'break-word',
+                whiteSpace: 'normal',
+                lineHeight: 1.4,
+                fontSize: 12,
+              }}
+            >
+              {v}
+            </div>
+          </Tooltip>
+        ) : '-'
+      ),
     },
     { title: t('proj.wbs.col.assignee'), dataIndex: 'assignee_name', width: 100, render: (v) => v || '-' },
     {

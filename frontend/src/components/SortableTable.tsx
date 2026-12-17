@@ -448,9 +448,12 @@ function estimatedContentColumnWidth<T extends object>(column: ColumnType<T>, ro
     const visualFallback = rendered != null && !text
       ? defaultColumnWidth(column)
       : 0;
-    return Math.max(maximum, measuredTextWidth(text) + 32, visualFallback);
+    const textWidth = column.ellipsis
+      ? Math.min(measuredTextWidth(text) + 32, typeof column.width === 'number' ? Math.max(column.width, 240) : 260)
+      : measuredTextWidth(text) + 32;
+    return Math.max(maximum, textWidth, visualFallback);
   }, 0);
-  return Math.max(MIN_COLUMN_WIDTH, Math.ceil(headerWidth), Math.ceil(bodyWidth));
+  return Math.max(MIN_COLUMN_WIDTH, Math.min(MAX_COLUMN_WIDTH, Math.max(Math.ceil(headerWidth), Math.ceil(bodyWidth))));
 }
 
 function sameWidths(left: Record<string, number>, right: Record<string, number>): boolean {
@@ -509,7 +512,9 @@ function measureRenderedColumnWidths(anchor: HTMLElement, actionKeys: Set<string
   try {
     return measurements.reduce<Record<string, number>>((widths, { key, clone }) => {
       if (!key) return widths;
-      const width = Math.max(MIN_COLUMN_WIDTH, Math.ceil(clone.getBoundingClientRect().width) + 1);
+      const cellMax = Number(clone.dataset.sortableMaxWidth);
+      const upperCap = Number.isFinite(cellMax) && cellMax > 0 ? cellMax : MAX_COLUMN_WIDTH;
+      const width = Math.max(MIN_COLUMN_WIDTH, Math.min(upperCap, Math.ceil(clone.getBoundingClientRect().width) + 1));
       widths[key] = Math.max(widths[key] ?? 0, width);
       return widths;
     }, {});
@@ -819,6 +824,9 @@ export default function SortableTable<T extends object>({ autoSort = true, colum
           onCell: (record, rowIndex) => ({
             ...(source.onCell?.(record, rowIndex) ?? {}),
             'data-sortable-column-key': key,
+            ...(source.ellipsis && typeof source.width === 'number'
+              ? { 'data-sortable-max-width': Math.max(source.width, 240) }
+              : {}),
           }),
           onHeaderCell: (headerColumn) => ({
             ...(source.onHeaderCell?.(headerColumn) ?? {}),

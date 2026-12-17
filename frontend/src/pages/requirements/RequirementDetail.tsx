@@ -1137,27 +1137,57 @@ export default function RequirementDetail() {
 
   // ----- 任务表 -----
   const taskColumns: ColumnsType<RequirementTask> = [
-    { title: t('req.task.col.name'), dataIndex: 'name', width: 180, ellipsis: true },
     {
-      title: t('req.task.desc'),
-      dataIndex: 'description',
-      width: 200,
+      title: t('req.task.col.name'),
+      dataIndex: 'name',
+      width: 170,
       ellipsis: true,
       render: (v: string | null | undefined) =>
         v ? (
-          <Tooltip title={v}>
-            <span>{v}</span>
+          <Tooltip title={v} placement="topLeft">
+            <span style={{ fontWeight: 500, maxWidth: 150, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {v}
+            </span>
           </Tooltip>
         ) : (
           '-'
         ),
     },
-    { title: t('req.task.col.assignee'), dataIndex: 'assignee_name', width: 110, render: (v) => v || '-' },
-    { title: t('req.task.col.planDate'), dataIndex: 'plan_date', width: 110, onCell: () => ({ className: 'cell-nowrap' }), render: (v) => v || '-' },
+    {
+      title: t('req.task.desc'),
+      dataIndex: 'description',
+      width: 220,
+      ellipsis: true,
+      render: (v: string | null | undefined) =>
+        v ? (
+          <Tooltip title={v} placement="topLeft">
+            <div
+              style={{
+                maxWidth: 210,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+                wordBreak: 'break-word',
+                whiteSpace: 'normal',
+                lineHeight: 1.4,
+                fontSize: 12,
+                color: '#475569',
+              }}
+            >
+              {v}
+            </div>
+          </Tooltip>
+        ) : (
+          '-'
+        ),
+    },
+    { title: t('req.task.col.assignee'), dataIndex: 'assignee_name', width: 90, render: (v) => v || '-' },
+    { title: t('req.task.col.planDate'), dataIndex: 'plan_date', width: 105, onCell: () => ({ className: 'cell-nowrap' }), render: (v) => v || '-' },
     {
       title: t('req.task.effort'),
       key: 'effort',
-      width: 170,
+      width: 145,
       render: (_: unknown, r: RequirementTask) => (
         <Space direction="vertical" size={2}>
           <Space size={4}>
@@ -1186,13 +1216,13 @@ export default function RequirementDetail() {
     {
       title: t('common.status'),
       dataIndex: 'status',
-      width: 110,
+      width: 105,
       render: (v: RequirementTaskStatus, r) =>
         canChangeTaskStatus(r) ? (
           <Select
             size="small"
             value={v}
-            style={{ width: 96 }}
+            style={{ width: 92 }}
             options={REQ_TASK_STATUSES.map((s) => ({ value: s, label: et.reqTaskStatus(s) }))}
             onChange={(s) => void changeTaskStatus(r, s)}
           />
@@ -1200,13 +1230,13 @@ export default function RequirementDetail() {
           <Tag color={REQ_TASK_STATUS_COLORS[v]}>{et.reqTaskStatus(v)}</Tag>
         ),
     },
-    { title: t('req.task.col.doneAt'), dataIndex: 'done_at', width: 150, onCell: () => ({ className: 'cell-nowrap' }), render: (v) => fmtDt(v) ?? '-' },
+    { title: t('req.task.col.doneAt'), dataIndex: 'done_at', width: 130, onCell: () => ({ className: 'cell-nowrap' }), render: (v) => fmtDt(v) ?? '-' },
     ...(detail.tasks.some((task) => task.can_delete)
       ? [
           {
             title: t('common.actions'),
             key: 'action',
-            width: 80,
+            width: 70,
             render: (_: unknown, r: RequirementTask) => r.can_delete ? (
               <Popconfirm title={t('req.confirmDeleteTask')} onConfirm={() => void deleteTask(r)}>
                 <Button type="link" size="small" danger>
@@ -1659,7 +1689,8 @@ export default function RequirementDetail() {
           dataSource={detail.tasks}
           pagination={false}
           sticky
-          scroll={{ x: 'max-content' }}
+          tableLayout="fixed"
+          scroll={{ x: 1040 }}
           locale={{ emptyText: t('req.emptyTasks') }}
         />
       </Card>
