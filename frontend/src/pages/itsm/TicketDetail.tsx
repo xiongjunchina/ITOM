@@ -6,14 +6,12 @@ import {
   Badge,
   Button,
   Card,
-  Col,
   Descriptions,
   Form,
   Input,
   Modal,
   Rate,
   Radio,
-  Row,
   Select,
   Space,
   Spin,
@@ -377,7 +375,7 @@ export default function TicketDetail() {
 
   // ---------- 70/30 双栏驾驶舱架构 ----------
   const renderActionRail = () => (
-    <aside style={{ position: 'sticky', top: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <aside className="cockpit-shell__sidecar" aria-label="操作与协同侧轨">
       {/* 1. 核心行动区 (Hero Action Card) */}
       <Card
         size="small"
@@ -900,8 +898,8 @@ export default function TicketDetail() {
       </Card>
 
       {/* 双栏协同驾驶舱 */}
-      <Row gutter={[20, 20]} className="cockpit-shell">
-        <Col xs={24} xl={16} xxl={17} className="cockpit-main">
+      <div className="cockpit-shell">
+        <div className="cockpit-shell__main">
           <Tabs
             defaultActiveKey="facts"
             items={[
@@ -910,11 +908,9 @@ export default function TicketDetail() {
               { key: 'cost', label: '运营投入台账', children: costTab },
             ]}
           />
-        </Col>
-        <Col xs={24} xl={8} xxl={7} className="cockpit-rail">
-          {renderActionRail()}
-        </Col>
-      </Row>
+        </div>
+        {renderActionRail()}
+      </div>
       {/* 状态流转 Modal */}
       <Modal
         title={transition ? `${transition.to_name}` : ''}

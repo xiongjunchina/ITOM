@@ -122,6 +122,7 @@ html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
   width: 360px;
   min-width: 360px;
   max-width: 380px;
+  flex-shrink: 0;
   position: sticky;
   top: 16px;
   display: flex;
