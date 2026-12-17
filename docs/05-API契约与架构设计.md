@@ -81,13 +81,13 @@ GET/PUT /api/admin/workflow-config       # 状态机
 GET /api/admin/audit-logs
 GET /api/notifications | POST /api/notifications/{id}/read | POST /api/notifications/read-all | POST /api/notifications/clear-read   # 站内通知、批量已读与已读清理
 POST /api/attachments?entity_type=&entity_id= (multipart) | GET /api/attachments?entity_type=&entity_id= | GET /api/attachments/{id}/download
-POST /api/attachments/ticket-drafts (multipart) | DELETE /api/attachments/ticket-drafts/{id}   # 服务请求建单前临时附件
+POST /api/attachments/ticket-drafts (multipart) | DELETE /api/attachments/ticket-drafts/{id}   # 工单（服务请求/事件/问题/变更）建单前临时附件
 POST /api/attachments/requirement-drafts (multipart) | DELETE /api/attachments/requirement-drafts/{id}   # IT 需求登记前临时附件
 ```
 
 个人接口约束：`PATCH /me/preferences` 只更新显式提交的键；主题为 `light|dark|system`，密度为 `default|compact`，`table_views` 只允许有限数量的稳定清单键、字段名、列宽（80–800px）及 `manual_widths` 字段数组。`manual_widths` 去重后最多 128 项，每项必须同时存在于同一视图的 `widths`，用于区分用户手工覆盖与运行时自动宽度；服务端不接受对保护列的删除授权。`GET /me/todos` 只返回当前账号按流程授权可处理的活动待办，并提供受控单据详情链接；它不改变 `can_act_on_task` 的权限判断。`POST /me/password` 的新密码至少 8 位且包含字母和数字；已有人工密码时必须提供正确的 `current_password`。飞书解绑要求账号已经设置本地密码；个人审计接口只返回当前账号作为 actor 的记录。
 
-服务请求和 IT 需求网页在创建前分别可用 `POST /api/attachments/ticket-drafts`、`POST /api/attachments/requirement-drafts` 上传 `file`（图片、PDF、常见办公文档；单个最多 50MB、每张单最多 10 个）。响应只返回安全附件元数据；浏览器将返回 ID 分别放入 `POST /api/tickets` 或 `POST /api/requirements` 的 `attachment_ids`，需求可同时提交 `remarks` 作为“其他补充信息”。领域服务只接受当前账号、未删除的对应临时附件，并在单据创建、流程启动和审计的同一事务改绑为 `entity_type=ticket` 或 `requirement`；任一 ID 无效时整个创建事务失败。两个草稿删除接口都只允许上传人取消，未绑定草稿 24 小时后清理；草稿类型均不允许通过 `GET /api/attachments` 或下载端点读取。正式附件的上传、读取和下载均复用对应单据的功能权限、数据范围及流程编辑窗口；服务端分页响应的 `total` 始终是过滤后全量记录数，前端不得用当前页 `items.length` 覆盖它。
+各类工单（服务请求/事件/问题/变更）和 IT 需求网页在创建前分别可用 `POST /api/attachments/ticket-drafts`、`POST /api/attachments/requirement-drafts` 上传 `file`（图片、PDF、常见办公文档；单个最多 50MB、每张单最多 10 个）。响应只返回安全附件元数据；浏览器将返回 ID 分别放入 `POST /api/tickets` 或 `POST /api/requirements` 的 `attachment_ids`，需求可同时提交 `remarks` 作为“其他补充信息”。领域服务只接受当前账号、未删除的对应临时附件，并在单据创建、流程启动和审计的同一事务改绑为 `entity_type=ticket` 或 `requirement`；任一 ID 无效时整个创建事务失败。两个草稿删除接口都只允许上传人取消，未绑定草稿 24 小时后清理；草稿类型均不允许通过 `GET /api/attachments` 或下载端点读取。正式附件的上传、读取和下载均复用对应单据的功能权限、数据范围及流程编辑窗口；服务端分页响应的 `total` 始终是过滤后全量记录数，前端不得用当前页 `items.length` 覆盖它。详情页统一呈现附件卡片并支持图片在浏览器中直接原图预览与原件下载。
 
 ### 4.1a 组织同步（M35）
 

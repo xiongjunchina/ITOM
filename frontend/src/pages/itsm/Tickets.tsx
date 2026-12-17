@@ -385,6 +385,8 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
       if (serviceForm?.schema.properties.priority) requestData.priority = values.priority;
       payload.request_data = requestData;
       payload.request_form_version_id = serviceForm?.id;
+    }
+    if (draftAttachments.length > 0) {
       payload.attachment_ids = draftAttachments.map((attachment) => attachment.id);
     }
     if (values.assignee != null) payload.assignee = values.assignee;
@@ -938,7 +940,17 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
                 <Select options={(['P1', 'P2', 'P3', 'P4'] as TicketPriority[]).map((p) => ({ value: p, label: p }))} />
               </Form.Item>
               <Form.Item name="description" label={t('itsm.f.description')} rules={[{ required: true, message: t('itsm.rule.description') }]}>
-                <Input.TextArea rows={4} maxLength={2000} placeholder={t('itsm.ticket.descPlaceholder')} />
+                <Input.TextArea
+                  rows={4}
+                  maxLength={2000}
+                  placeholder={t('itsm.ticket.descPlaceholder')}
+                  onPaste={(event) => {
+                    const files = Array.from(event.clipboardData.files);
+                    if (files.length === 0) return;
+                    event.preventDefault();
+                    files.forEach((file) => void stageTicketAttachment(file));
+                  }}
+                />
               </Form.Item>
               <Form.Item name="service_item_id" label={t('itsm.f.serviceItem')} rules={[{ required: true, message: t('itsm.rule.serviceItem') }]}>
                 <Select
@@ -948,6 +960,52 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
                   placeholder={t('itsm.selectServiceItem')}
                   options={serviceItems.map((i) => ({ value: i.id, label: `${i.name}（${i.catalog_name ?? i.item_code}）` }))}
                 />
+              </Form.Item>
+              <Form.Item
+                label={t('itsm.ticket.attachments')}
+                extra={t('itsm.ticket.attachmentHint')}
+              >
+                <Space direction="vertical" style={{ width: '100%' }} size={8}>
+                  <Upload
+                    multiple
+                    showUploadList={false}
+                    beforeUpload={(file) => {
+                      void stageTicketAttachment(file);
+                      return Upload.LIST_IGNORE;
+                    }}
+                    accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+                  >
+                    <Button icon={<PaperClipOutlined />} loading={attachmentUploading > 0}>
+                      {t('itsm.ticket.uploadAttachment')}
+                    </Button>
+                  </Upload>
+                  {draftAttachments.length > 0 && (
+                    <Space wrap size={[8, 8]}>
+                      {draftAttachments.map((attachment) => (
+                        <Tag
+                          key={attachment.id}
+                          closable
+                          onClose={(event) => {
+                            event.preventDefault();
+                            void removeDraftAttachment(attachment);
+                          }}
+                          icon={<PaperClipOutlined />}
+                        >
+                          {attachment.previewUrl && (
+                            <Image
+                              preview={{ src: attachment.previewUrl }}
+                              src={attachment.previewUrl}
+                              width={28}
+                              height={28}
+                              style={{ objectFit: 'cover', marginRight: 6, verticalAlign: 'middle' }}
+                            />
+                          )}
+                          {attachment.filename}
+                        </Tag>
+                      ))}
+                    </Space>
+                  )}
+                </Space>
               </Form.Item>
             </>
           )}

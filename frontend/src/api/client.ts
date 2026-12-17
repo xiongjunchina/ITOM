@@ -147,6 +147,11 @@ export const api = {
     a.remove();
     URL.revokeObjectURL(blobUrl);
   },
+  /** 获取二进制 Blob（例如用于图片或文件在浏览器内预览） */
+  async getBlob(url: string): Promise<Blob> {
+    const resp = await http.get<Blob>(url, { responseType: 'blob', timeout: 60000 });
+    return resp.data;
+  },
   /** multipart 上传单个文件（后端约定字段名 file），resolve data 层 */
   async upload<T>(url: string, file: File): Promise<T> {
     const fd = new FormData();

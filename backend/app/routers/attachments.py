@@ -163,7 +163,7 @@ async def upload(
             .count()
         )
         if attached_count >= MAX_TICKET_ATTACHMENTS:
-            label = "服务请求" if entity_type == "ticket" else "需求"
+            label = "工单" if entity_type == "ticket" else "需求"
             raise AppError("ATTACHMENT_LIMIT_EXCEEDED", f"单张{label}最多上传 {MAX_TICKET_ATTACHMENTS} 个附件")
     ext = os.path.splitext(filename)[1][:16]
     storage_name = f"{new_glid()}{ext}"
@@ -189,11 +189,12 @@ async def _upload_controlled_draft(
     user: AuthUser,
     *,
     draft_entity_type: str,
-    module: str,
+    module: str | tuple[str, ...],
     document_label: str,
 ):
     """创建前附件的统一受控暂存：上传人本人、数量、类型和过期策略不可绕过。"""
-    if not has_perm(db, user, module, "create"):
+    modules = (module,) if isinstance(module, str) else module
+    if not any(has_perm(db, user, m, "create") for m in modules):
         raise AppError("FORBIDDEN", f"没有创建{document_label}附件的权限", 403)
     _purge_expired_drafts(db, draft_entity_type)
     pending_count = (
@@ -241,12 +242,12 @@ async def upload_ticket_draft(
     db: Session = Depends(get_db),
     user: AuthUser = Depends(get_current_user),
 ):
-    """服务请求提交前的受控临时附件；只能由本人在随后建单时绑定。"""
+    """工单（服务请求/事件/变更）提交前的受控临时附件；只要具备任一工单类型创建权限即可暂存。"""
     return await _upload_controlled_draft(
         file, db, user,
         draft_entity_type=TICKET_DRAFT_ENTITY_TYPE,
-        module="ticket_sr",
-        document_label="服务请求",
+        module=("ticket_sr", "ticket_incident", "ticket_change"),
+        document_label="工单",
     )
 
 

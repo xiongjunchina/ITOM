@@ -116,6 +116,53 @@ def test_service_request_draft_attachments_bind_atomically(client, ctx, monkeypa
     assert unsupported.json()["error"]["code"] == "ATTACHMENT_TYPE_UNSUPPORTED"
 
 
+def test_incident_creation_supports_and_binds_attachments(client, ctx):
+    """事件（Incident）建单时支持关联截图/附件，并在详情中支持预览、下载和补传。"""
+    draft_res = client.post(
+        "/api/attachments/ticket-drafts",
+        files={"file": ("故障报错截图.png", b"error-screenshot", "image/png")},
+        headers=ctx["ops"],
+    )
+    assert draft_res.status_code == 200, draft_res.text
+    draft = draft_res.json()["data"]
+
+    incident = _create(
+        client,
+        ctx["ops"],
+        ctx["item"],
+        ticket_type="incident",
+        title="金蝶PLM升级补丁故障事件",
+        description="PLM补丁升级后导致字段被修改故障",
+        attachment_ids=[draft["id"]],
+    )
+    assert incident["ticket_type"] == "incident"
+
+    attachments = client.get(
+        f"/api/attachments?entity_type=ticket&entity_id={incident['id']}", headers=ctx["ops"],
+    )
+    assert attachments.status_code == 200, attachments.text
+    assert attachments.json()["total"] == 1
+    bound = attachments.json()["data"][0]
+    assert bound["id"] == draft["id"] and bound["filename"] == "故障报错截图.png"
+
+    download = client.get(f"/api/attachments/{bound['id']}/download", headers=ctx["ops"])
+    assert download.status_code == 200 and download.content == b"error-screenshot"
+
+    # 详情页支持补传附件
+    supp_res = client.post(
+        f"/api/attachments?entity_type=ticket&entity_id={incident['id']}",
+        files={"file": ("补充日志.txt", b"log-content", "text/plain")},
+        headers=ctx["ops"],
+    )
+    assert supp_res.status_code == 200, supp_res.text
+
+    attachments_after = client.get(
+        f"/api/attachments?entity_type=ticket&entity_id={incident['id']}", headers=ctx["ops"],
+    )
+    assert attachments_after.status_code == 200
+    assert attachments_after.json()["total"] == 2
+
+
 def test_ticket_list_returns_real_total_beyond_page_size(client, ctx):
     """API total 必须保持全部匹配记录数，前端据此分页，不得退化成当前页 20 条。"""
     for index in range(22):

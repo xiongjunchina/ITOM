@@ -182,10 +182,8 @@ def create_ticket(db: Session, data: dict, actor: AuthUser, commit: bool = True)
 
     data = dict(data)
     attachment_ids = list(dict.fromkeys(data.pop("attachment_ids", []) or []))
-    if attachment_ids and data["ticket_type"] != "service_request":
-        raise AppError("ATTACHMENT_NOT_AVAILABLE", "仅服务请求支持提交前补充附件", 422)
     if len(attachment_ids) > MAX_TICKET_ATTACHMENTS:
-        raise AppError("ATTACHMENT_LIMIT_EXCEEDED", f"单张服务请求最多上传 {MAX_TICKET_ATTACHMENTS} 个附件")
+        raise AppError("ATTACHMENT_LIMIT_EXCEEDED", f"单张工单最多上传 {MAX_TICKET_ATTACHMENTS} 个附件")
     process_definition_id = None
     force_initial_unassigned = False
     if data["ticket_type"] == "service_request":

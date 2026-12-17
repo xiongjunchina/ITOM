@@ -20,9 +20,10 @@ import {
   Tabs,
   Tag,
   Typography,
+  Upload,
   message,
 } from 'antd';
-import { ArrowLeftOutlined, EditOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, DownloadOutlined, EditOutlined, EyeOutlined, PaperClipOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { api } from '../../api/client';
 import { ExampleAlert } from '../../components/ExampleTag';
@@ -78,6 +79,9 @@ export default function TicketDetail() {
 
   const [detail, setDetail] = useState<TicketDetailData | null>(null);
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const [attachmentUploading, setAttachmentUploading] = useState(false);
+  const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -137,6 +141,45 @@ export default function TicketDetail() {
       setLoading(false);
     }
   }, [id]);
+
+  const uploadSupplementAttachment = async (file: File) => {
+    if (!id) return;
+    setAttachmentUploading(true);
+    try {
+      await api.upload<AttachmentItem>(`/attachments?entity_type=ticket&entity_id=${id}`, file);
+      message.success(t('itsm.ticket.attachmentUploaded'));
+      void load();
+    } catch {
+      // 已统一提示
+    } finally {
+      setAttachmentUploading(false);
+    }
+  };
+
+  const handleAttachmentClick = async (attachment: AttachmentItem) => {
+    const isImg = /\.(png|jpe?g|gif|webp|svg)$/i.test(attachment.filename);
+    if (isImg) {
+      setPreviewLoading(true);
+      try {
+        const blob = await api.getBlob(`/attachments/${attachment.id}/download`);
+        const blobUrl = URL.createObjectURL(blob);
+        setPreviewImage({ url: blobUrl, title: attachment.filename });
+      } catch {
+        void api.download(`/attachments/${attachment.id}/download`);
+      } finally {
+        setPreviewLoading(false);
+      }
+    } else {
+      void api.download(`/attachments/${attachment.id}/download`);
+    }
+  };
+
+  const closePreviewImage = () => {
+    if (previewImage?.url) {
+      URL.revokeObjectURL(previewImage.url);
+    }
+    setPreviewImage(null);
+  };
 
   useEffect(() => {
     void load();
@@ -688,26 +731,74 @@ export default function TicketDetail() {
         </Descriptions>
       </Card>
 
-      {/* 附件 */}
-      {detail.ticket_type === 'service_request' && (
-        <Card title={t('itsm.ticket.attachments')} size="small" className="bezel-card">
-          {attachments.length === 0 ? (
-            <Typography.Text type="secondary">{t('itsm.ticket.noAttachments')}</Typography.Text>
-          ) : (
-            <Space wrap size={[8, 8]}>
-              {attachments.map((attachment) => (
-                <Button
-                  key={attachment.id}
-                  icon={<PaperClipOutlined />}
-                  onClick={() => void api.download(`/attachments/${attachment.id}/download`)}
-                >
-                  {attachment.filename} ({Math.max(1, Math.ceil(attachment.size / 1024))} KB)
+      {/* 附件与现场截图 */}
+      <Card
+        title={
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>
+              {t('itsm.ticket.attachments')} ({attachments.length})
+            </span>
+            {!isExample && detail.status !== 'closed' && detail.status !== 'rejected' && detail.can_edit !== false && (
+              <Upload
+                multiple
+                showUploadList={false}
+                beforeUpload={(file) => {
+                  void uploadSupplementAttachment(file);
+                  return Upload.LIST_IGNORE;
+                }}
+                accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
+              >
+                <Button size="small" icon={<PaperClipOutlined />} loading={attachmentUploading}>
+                  {t('itsm.ticket.uploadSupplementAttachment')}
                 </Button>
-              ))}
-            </Space>
-          )}
-        </Card>
-      )}
+              </Upload>
+            )}
+          </div>
+        }
+        size="small"
+        className="bezel-card"
+      >
+        {attachments.length === 0 ? (
+          <Typography.Text type="secondary">{t('itsm.ticket.noAttachments')}</Typography.Text>
+        ) : (
+          <Space wrap size={[8, 8]}>
+            {attachments.map((attachment) => {
+              const isImg = /\.(png|jpe?g|gif|webp|svg)$/i.test(attachment.filename);
+              return (
+                <Tag
+                  key={attachment.id}
+                  style={{
+                    padding: '4px 10px',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    borderRadius: 6,
+                  }}
+                  onClick={() => void handleAttachmentClick(attachment)}
+                  icon={isImg ? <EyeOutlined style={{ color: '#2563eb' }} /> : <PaperClipOutlined />}
+                >
+                  <span style={{ maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {attachment.filename}
+                  </span>
+                  <span style={{ color: '#94a3b8', fontSize: 11 }}>
+                    ({Math.max(1, Math.ceil(attachment.size / 1024))} KB)
+                  </span>
+                  <DownloadOutlined
+                    style={{ marginLeft: 4, color: '#64748b' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void api.download(`/attachments/${attachment.id}/download`);
+                    }}
+                    title={t('common.download')}
+                  />
+                </Tag>
+              );
+            })}
+          </Space>
+        )}
+      </Card>
 
       {/* 变更专属信息 */}
       {isChange && (
@@ -981,6 +1072,52 @@ export default function TicketDetail() {
         <div style={{ marginBottom: 8 }}>{t('itsm.ticket.closeReason')}</div>
         <Input.TextArea rows={3} maxLength={500} value={closeReason} onChange={(e) => setCloseReason(e.target.value)}
           placeholder={t('itsm.ticket.closeReasonPlaceholder')} />
+      </Modal>
+
+      <Modal
+        open={!!previewImage}
+        title={previewImage?.title}
+        footer={[
+          <Button
+            key="download"
+            icon={<DownloadOutlined />}
+            onClick={() => {
+              if (previewImage) {
+                const a = document.createElement('a');
+                a.href = previewImage.url;
+                a.download = previewImage.title;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+              }
+            }}
+          >
+            {t('common.download')}
+          </Button>,
+          <Button key="close" type="primary" onClick={closePreviewImage}>
+            {t('common.close')}
+          </Button>,
+        ]}
+        onCancel={closePreviewImage}
+        width={800}
+        destroyOnClose
+        centered
+      >
+        {previewLoading ? (
+          <div style={{ textAlign: 'center', padding: 40 }}>
+            <Spin />
+          </div>
+        ) : (
+          previewImage && (
+            <div style={{ textAlign: 'center', maxHeight: '70vh', overflow: 'auto' }}>
+              <img
+                src={previewImage.url}
+                alt={previewImage.title}
+                style={{ maxWidth: '100%', maxHeight: '68vh', objectFit: 'contain', borderRadius: 4 }}
+              />
+            </div>
+          )
+        )}
       </Modal>
     </div>
   );
