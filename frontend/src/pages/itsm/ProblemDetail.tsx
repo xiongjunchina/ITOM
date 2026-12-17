@@ -307,50 +307,24 @@ export default function ProblemDetail() {
   ];
 
   return (
-    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {isExample && <ExampleAlert />}
       <DocumentTypeHint documentType="problem" />
-      <Card className="bezel-card">
-        <Space style={{ width: '100%', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+
+      {/* 顶部标头 */}
+      <Card className="bezel-card" bodyStyle={{ padding: '16px 20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <Space size="middle" wrap>
             <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/itsm/problems')}>
               {t('itsm.back')}
             </Button>
-            <Typography.Title level={4} style={{ margin: 0 }}>
+            <Typography.Title level={4} style={{ margin: 0, fontWeight: 700 }}>
               {detail.problem_code} · {detail.title}
             </Typography.Title>
             <Badge status={problemStatusBadge(detail.status)} text={detail.status_name || detail.status} />
             <Tag color={PRIORITY_COLORS[detail.priority]} className="priority-pill">{detail.priority}</Tag>
           </Space>
           <Space wrap>
-            <ProcessActionButtons
-              step={currentProcessStep}
-              disabled={isExample}
-              onDone={() => void load()}
-            />
-            {detail.can_confirm && (
-              <>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    loadMembers();
-                    setConfirmHandler(undefined);
-                    setConfirmOpen(true);
-                  }}
-                >
-                  {t('itsm.problem.confirmBtn')}
-                </Button>
-                <Button
-                  danger
-                  onClick={() => {
-                    setRejectReason('');
-                    setRejectOpen(true);
-                  }}
-                >
-                  {t('itsm.problem.rejectBtn')}
-                </Button>
-              </>
-            )}
             {detail.can_edit && <Button onClick={openEdit}>{t('common.edit')}</Button>}
             {canCreateRemediationChange && id && (
               <RecordRelationCreateButton
@@ -360,135 +334,216 @@ export default function ProblemDetail() {
                 onCreated={() => void load()}
               />
             )}
-            {(detail.allowed_transitions ?? []).map((tr) => (
-              <Button key={tr.to} type="primary" onClick={() => openTransition(tr)}>
-                {tr.to_name}
-              </Button>
-            ))}
           </Space>
-        </Space>
+        </div>
       </Card>
 
-      {process && process.steps?.length > 0 && (
-        <Card title={t('itsm.processTitle', { name: process.definition_name })} size="small" className="bezel-card">
-          <Steps
+      {/* 70/30 双栏驾驶舱 */}
+      <div className="cockpit-shell">
+        {/* 左侧 70% 主视窗 */}
+        <div className="cockpit-shell__main">
+          {/* 根因与规避方案（突出高亮治理区） */}
+          <Card
+            title={
+              <Space size={8}>
+                <span style={{ fontWeight: 600 }}>{t('itsm.problem.rootCauseCard')}</span>
+                {detail.root_cause && <Tag color="green">已定位</Tag>}
+              </Space>
+            }
             size="small"
-            current={Math.max(
-              process.steps.findIndex((s) => s.task_status === '待处理'),
-              0,
-            )}
-            items={process.steps.map((s) => ({
-              title: (
-                <Space size={4}>
-                  <span>{s.name}</span>
-                  {s.node_type === 'approval' && <Tag color="gold">{t('comp.flow.approval')}</Tag>}
-                </Space>
-              ),
-              status: stepStatus(s),
-              description: (
-                <Space direction="vertical" size={0}>
-                  <span>
-                    {s.assignee_name ?? (s.default_role ? roleLabel(s.default_role) : '-')}
-                    {s.autonomy_level ? ` · ${s.autonomy_level}` : ''}
-                  </span>
-                  {(s.cc_roles?.length ?? 0) > 0 && (
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {t('itsm.ccPrefix')}{(s.cc_roles ?? []).map((k) => roleLabel(k)).join('、')}
-                    </Typography.Text>
-                  )}
-                  {s.completed_at && <span>{fmt(s.completed_at)}</span>}
-                  {s.task_status === '待处理' && s.task_id != null && !isExample && s.seq !== 1 &&
-                    canHandleTask(user, s) && (
-                    <Button
-                      size="small"
-                      type="link"
-                      style={{ padding: 0 }}
-                      onClick={() => {
-                        setTaskComment('');
-                        setCompletingTask(s);
-                      }}
-                    >
-                      {t('itsm.completeStep')}
-                    </Button>
-                  )}
-                </Space>
-              ),
-            }))}
-          />
-        </Card>
-      )}
+            className="bezel-card"
+            style={{
+              borderLeft: '4px solid #2563eb',
+              background: detail.root_cause ? '#f8fafc' : '#ffffff',
+            }}
+          >
+            <Descriptions column={1} size="small">
+              <Descriptions.Item label={t('itsm.ticket.rootCause')}>
+                {detail.root_cause ? (
+                  <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap', fontWeight: 500, color: '#0f172a' }}>
+                    {detail.root_cause}
+                  </Typography.Paragraph>
+                ) : (
+                  <Typography.Text type="secondary">{t('itsm.problem.rootCauseHint')}</Typography.Text>
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('itsm.problem.workaround')}>
+                {detail.workaround ? (
+                  <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap', color: '#334155' }}>
+                    {detail.workaround}
+                  </Typography.Paragraph>
+                ) : (
+                  <Typography.Text type="secondary">{t('itsm.none')}</Typography.Text>
+                )}
+              </Descriptions.Item>
+            </Descriptions>
+          </Card>
 
-      <Card title={t('itsm.basicInfo')} size="small" className="bezel-card">
-        <Descriptions column={2} size="small" bordered>
-          <Descriptions.Item label={t('itsm.f.serviceItem')}>{detail.service_item_name ?? '-'}</Descriptions.Item>
-          <Descriptions.Item label={t('itsm.problem.line')}>
-            {detail.assigned_line ? t('itsm.problem.line.' + detail.assigned_line) : '-'}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.f.owner')}>{detail.owner_name ?? '-'}</Descriptions.Item>
-          <Descriptions.Item label={t('itsm.f.createdAt')} contentStyle={{ whiteSpace: 'nowrap' }}>{fmt(detail.created_at)}</Descriptions.Item>
-          <Descriptions.Item label={t('itsm.problem.sourceTicket')}>
-            {detail.source_ticket_id ? (
-              <Link to={`/itsm/tickets/${detail.source_ticket_id}`}>
-                {detail.linked_tickets.find((lt) => lt.id === detail.source_ticket_id)?.ticket_code ?? t('itsm.view')}
-              </Link>
-            ) : (
-              '-'
-            )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.f.description')} span={2}>
-            <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
-              {detail.description || '-'}
-            </Typography.Paragraph>
-          </Descriptions.Item>
-        </Descriptions>
-      </Card>
+          {/* 基本信息 */}
+          <Card title={t('itsm.basicInfo')} size="small" className="bezel-card">
+            <Descriptions column={2} size="small">
+              <Descriptions.Item label={t('itsm.f.serviceItem')}>{detail.service_item_name ?? '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('itsm.problem.line')}>
+                {detail.assigned_line ? t('itsm.problem.line.' + detail.assigned_line) : '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('itsm.f.owner')}>{detail.owner_name ?? '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('itsm.f.createdAt')} contentStyle={{ whiteSpace: 'nowrap' }}>{fmt(detail.created_at)}</Descriptions.Item>
+              <Descriptions.Item label={t('itsm.problem.sourceTicket')}>
+                {detail.source_ticket_id ? (
+                  <Link to={`/itsm/tickets/${detail.source_ticket_id}`}>
+                    {detail.linked_tickets.find((lt) => lt.id === detail.source_ticket_id)?.ticket_code ?? t('itsm.view')}
+                  </Link>
+                ) : (
+                  '-'
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('itsm.f.description')} span={2}>
+                <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
+                  {detail.description || '-'}
+                </Typography.Paragraph>
+              </Descriptions.Item>
+            </Descriptions>
+          </Card>
 
-      <Card title={t('itsm.problem.rootCauseCard')} size="small" className="bezel-card">
-        <Descriptions column={1} size="small" bordered>
-          <Descriptions.Item label={t('itsm.ticket.rootCause')}>
-            {detail.root_cause ? (
-              <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
-                {detail.root_cause}
-              </Typography.Paragraph>
-            ) : (
-              <Typography.Text type="secondary">{t('itsm.problem.rootCauseHint')}</Typography.Text>
-            )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('itsm.problem.workaround')}>
-            {detail.workaround ? (
-              <Typography.Paragraph style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}>
-                {detail.workaround}
-              </Typography.Paragraph>
-            ) : (
-              <Typography.Text type="secondary">{t('itsm.none')}</Typography.Text>
-            )}
-          </Descriptions.Item>
-        </Descriptions>
-      </Card>
+          {/* 关联工单 */}
+          <Card
+            title={t('itsm.problem.linkedTicketsCount', { n: detail.linked_tickets.length })}
+            size="small"
+            className="bezel-card"
+            extra={
+              !isExample && (
+                <Button icon={<LinkOutlined />} onClick={openLink}>
+                  {t('itsm.problem.linkTicket')}
+                </Button>
+              )
+            }
+          >
+            <Table<LinkedTicketBrief>
+              rowKey="id"
+              size="small"
+              columns={linkedColumns}
+              dataSource={detail.linked_tickets}
+              pagination={false}
+              locale={{ emptyText: t('itsm.noLinkedTickets') }}
+            />
+          </Card>
 
-      <Card
-        title={t('itsm.problem.linkedTicketsCount', { n: detail.linked_tickets.length })}
-        size="small"
-        className="bezel-card"
-        extra={
-          !isExample && (
-            <Button icon={<LinkOutlined />} onClick={openLink}>
-              {t('itsm.problem.linkTicket')}
-            </Button>
-          )
-        }
-      >
-        <Table<LinkedTicketBrief>
-          rowKey="id"
-          size="small"
-          columns={linkedColumns}
-          dataSource={detail.linked_tickets}
-          pagination={false}
-          locale={{ emptyText: t('itsm.noLinkedTickets') }}
-        />
-      </Card>
+          <RecordRelationsPanel entityType="problem" entityId={detail.id} />
+        </div>
 
-      <RecordRelationsPanel entityType="problem" entityId={detail.id} />
+        {/* 右侧 360px 决策舱 */}
+        <div className="cockpit-shell__sidecar">
+          {/* Hero 流程推进操作区 */}
+          <Card
+            className="bezel-card cockpit-action-hero"
+            title={<span style={{ fontWeight: 600 }}>流转推进</span>}
+            size="small"
+          >
+            <Space direction="vertical" style={{ width: '100%' }} size={10}>
+              <ProcessActionButtons
+                step={currentProcessStep}
+                disabled={isExample}
+                onDone={() => void load()}
+              />
+              {detail.can_confirm && (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Button
+                    type="primary"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      loadMembers();
+                      setConfirmHandler(undefined);
+                      setConfirmOpen(true);
+                    }}
+                  >
+                    {t('itsm.problem.confirmBtn')}
+                  </Button>
+                  <Button
+                    danger
+                    onClick={() => {
+                      setRejectReason('');
+                      setRejectOpen(true);
+                    }}
+                  >
+                    {t('itsm.problem.rejectBtn')}
+                  </Button>
+                </div>
+              )}
+              {(detail.allowed_transitions ?? []).map((tr) => (
+                <Button key={tr.to} type="primary" block onClick={() => openTransition(tr)}>
+                  {tr.to_name}
+                </Button>
+              ))}
+            </Space>
+          </Card>
+
+          {/* RACI 协同责任人 */}
+          <Card
+            className="bezel-card"
+            title={<span style={{ fontWeight: 600 }}>RACI 协同矩阵</span>}
+            size="small"
+          >
+            <Descriptions column={1} size="small" className="cockpit-side-descriptions">
+              <Descriptions.Item label={t('itsm.f.owner')}>{detail.owner_name ?? '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('itsm.problem.line')}>
+                {detail.assigned_line ? t('itsm.problem.line.' + detail.assigned_line) : '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('itsm.f.serviceItem')}>{detail.service_item_name ?? '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('itsm.f.createdAt')}>{fmt(detail.created_at)}</Descriptions.Item>
+            </Descriptions>
+          </Card>
+
+          {/* 垂直流程时间轴 */}
+          {process && process.steps?.length > 0 && (
+            <Card
+              title={<span style={{ fontWeight: 600 }}>{t('itsm.processTitle', { name: process.definition_name })}</span>}
+              size="small"
+              className="bezel-card"
+            >
+              <Steps
+                direction="vertical"
+                size="small"
+                current={Math.max(
+                  process.steps.findIndex((s) => s.task_status === '待处理'),
+                  0,
+                )}
+                items={process.steps.map((s) => ({
+                  title: (
+                    <Space size={4}>
+                      <span style={{ fontWeight: 500 }}>{s.name}</span>
+                      {s.node_type === 'approval' && <Tag color="gold">{t('comp.flow.approval')}</Tag>}
+                    </Space>
+                  ),
+                  status: stepStatus(s),
+                  description: (
+                    <Space direction="vertical" size={2} style={{ marginTop: 2, marginBottom: 8 }}>
+                      <span style={{ fontSize: 12, color: '#475569' }}>
+                        {s.assignee_name ?? (s.default_role ? roleLabel(s.default_role) : '-')}
+                        {s.autonomy_level ? ` · ${s.autonomy_level}` : ''}
+                      </span>
+                      {s.completed_at && <span style={{ fontSize: 11, color: '#94a3b8' }}>{fmt(s.completed_at)}</span>}
+                      {s.task_status === '待处理' && s.task_id != null && !isExample && s.seq !== 1 &&
+                        canHandleTask(user, s) && (
+                        <Button
+                          size="small"
+                          type="link"
+                          style={{ padding: 0 }}
+                          onClick={() => {
+                            setTaskComment('');
+                            setCompletingTask(s);
+                          }}
+                        >
+                          {t('itsm.completeStep')}
+                        </Button>
+                      )}
+                    </Space>
+                  ),
+                }))}
+              />
+            </Card>
+          )}
+        </div>
+      </div>
 
       {/* 状态流转 Modal：根因 + 规避 */}
       <Modal
@@ -608,6 +663,6 @@ export default function ProblemDetail() {
         <Input.TextArea rows={3} maxLength={500} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)}
           placeholder={t('itsm.problem.rejectReasonPlaceholder')} />
       </Modal>
-</Space>
+    </div>
   );
 }

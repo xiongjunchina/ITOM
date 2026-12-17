@@ -242,23 +242,55 @@ export default function Problems() {
     >
       <DocumentTypeHint documentType="problem" />
       <div className="ticket-stats-strip">
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ${!status ? 'is-active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setPage(1);
+            setStatus(undefined);
+          }}
+          title="点击查看全部问题单"
+        >
           <span className="ticket-stat-chip__label">全部问题单</span>
           <span className="ticket-stat-chip__value font-mono">{problemStats.totalCount}</span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ${status === 'investigating' ? 'is-active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setPage(1);
+            setStatus(status === 'investigating' ? undefined : 'investigating');
+          }}
+          title="点击筛选根因调查中"
+        >
           <span className="ticket-stat-chip__label">根因调查中</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#2563eb' }}>
             {problemStats.investigating}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ${status === 'known_error' ? 'is-active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setPage(1);
+            setStatus(status === 'known_error' ? undefined : 'known_error');
+          }}
+          title="点击筛选已知错误库"
+        >
           <span className="ticket-stat-chip__label">已知错误库</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#f59e0b' }}>
             {problemStats.knownError}
           </span>
         </div>
-        <div className="ticket-stat-chip">
+        <div
+          className={`ticket-stat-chip ${status === 'resolved' ? 'is-active' : ''}`}
+          style={{ cursor: 'pointer' }}
+          onClick={() => {
+            setPage(1);
+            setStatus(status === 'resolved' ? undefined : 'resolved');
+          }}
+          title="点击筛选已解决或关闭"
+        >
           <span className="ticket-stat-chip__label">根因已解决 / 关闭</span>
           <span className="ticket-stat-chip__value font-mono" style={{ color: '#10b981' }}>
             {problemStats.resolved}

@@ -292,6 +292,57 @@ function wbsDescendantIds(taskId: string, tasks: WbsTask[]): Set<string> {
   return result;
 }
 
+function WbsInlineRemarksEditor({
+  value,
+  editable,
+  onSave,
+}: {
+  value: string | null;
+  editable: boolean;
+  onSave: (val: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value ?? '');
+  useEffect(() => setText(value ?? ''), [value]);
+
+  if (!editable) {
+    return value ? <Tooltip title={value}>{value}</Tooltip> : <span>-</span>;
+  }
+
+  if (editing) {
+    return (
+      <Input
+        size="small"
+        value={text}
+        autoFocus
+        onChange={(e) => setText(e.target.value)}
+        onPressEnter={() => {
+          setEditing(false);
+          if (text !== (value ?? '')) onSave(text);
+        }}
+        onBlur={() => {
+          setEditing(false);
+          if (text !== (value ?? '')) onSave(text);
+        }}
+      />
+    );
+  }
+
+  return (
+    <span
+      style={{ cursor: 'pointer', display: 'inline-block', width: '100%' }}
+      onDoubleClick={() => setEditing(true)}
+      title="双击就地编辑备注"
+    >
+      {value ? (
+        <Tooltip title={value}>{value}</Tooltip>
+      ) : (
+        <span style={{ color: '#94a3b8' }}>-</span>
+      )}
+    </span>
+  );
+}
+
 export default function ProjectDetail() {
   const t = useT();
   const et = useEnums();
@@ -666,6 +717,16 @@ export default function ProjectDetail() {
       message.success(t('proj.taskProgressUpdated'));
     } catch {
       // 403 等由拦截器统一中文提示
+    }
+  };
+
+  const changeTaskRemarks = async (task: WbsTask, remarks: string) => {
+    try {
+      await api.patch(`/wbs/${task.id}`, { remarks });
+      await loadWbs();
+      message.success(t('proj.taskRemarksUpdated') || '已更新备注');
+    } catch {
+      // 已统一提示
     }
   };
 
@@ -1476,7 +1537,13 @@ export default function ProjectDetail() {
       dataIndex: 'remarks',
       width: 150,
       ellipsis: true,
-      render: (v: string | null) => (v ? <Tooltip title={v}>{v}</Tooltip> : '-'),
+      render: (v: string | null, r: WbsTask) => (
+        <WbsInlineRemarksEditor
+          value={v}
+          editable={canEdit}
+          onSave={(val) => void changeTaskRemarks(r, val)}
+        />
+      ),
     },
     ...(canEdit || canDeleteExamples
       ? [

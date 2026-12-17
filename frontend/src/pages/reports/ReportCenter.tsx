@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Col,
@@ -14,16 +15,18 @@ import {
   Row,
   Select,
   Space,
-  Statistic,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
   message,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
+  ArrowRightOutlined,
   DownloadOutlined,
   FileAddOutlined,
+  FundOutlined,
   ReloadOutlined,
   SendOutlined,
 } from '@ant-design/icons';
@@ -123,6 +126,17 @@ const OVERVIEW_CODES = [
   'process.avg_cycle_hours',
 ];
 
+const DOMAIN_TAG_COLORS: Record<string, string> = {
+  itsm: 'blue',
+  project: 'purple',
+  requirement: 'cyan',
+  operations: 'orange',
+  people: 'green',
+  task: 'geekblue',
+  process: 'magenta',
+  platform: 'default',
+};
+
 const statusColor: Record<string, string> = {
   draft: 'default', review: 'processing', approved: 'success', published: 'blue', locked: 'purple',
 };
@@ -147,47 +161,107 @@ function displayMetricValue(metric: MetricResult): string | number {
 function MetricSeries({ items }: { items: Array<{ key: string; value: number | string | null; sample_size?: number }> }) {
   const max = Math.max(...items.map((item) => Number(item.value || 0)), 1);
   return (
-    <Space direction="vertical" style={{ width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
       {items.map((item) => {
         const numeric = Number(item.value || 0);
+        const percent = Math.min(100, Math.max(0, (numeric / max) * 100));
         return (
-          <div key={item.key}>
-            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-              <Typography.Text>{item.key}</Typography.Text>
-              <Typography.Text>{item.value ?? '-'}</Typography.Text>
-            </Space>
-            <Progress percent={Math.min(100, Math.max(0, numeric / max * 100))} showInfo={false} size="small" />
+          <div key={item.key} style={{ fontSize: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
+              <span style={{ color: '#475569', fontWeight: 500 }}>{item.key}</span>
+              <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f172a' }}>{item.value ?? '-'}</span>
+            </div>
+            <Progress
+              percent={percent}
+              showInfo={false}
+              size="small"
+              strokeColor={{ from: '#3b82f6', to: '#2563eb' }}
+              style={{ margin: 0 }}
+            />
           </div>
         );
       })}
-    </Space>
+    </div>
   );
 }
 
 function MetricCards({ metrics, onDrilldown }: { metrics: MetricResult[]; onDrilldown: (metric: MetricResult) => void }) {
   const t = useT();
   const lang = useLangStore((state) => state.lang);
-  if (!metrics.length) return <Empty description={t('report.noData')} />;
+  if (!metrics.length) return <Empty description={t('report.noData')} style={{ margin: '48px 0' }} />;
+
   return (
     <Row gutter={[16, 16]}>
-      {metrics.map((metric) => (
-        <Col xs={24} sm={12} xl={8} key={metric.code}>
-          <Card
-            size="small"
-            hoverable={metric.kind === 'scalar'}
-            onClick={() => metric.kind === 'scalar' && onDrilldown(metric)}
-            title={lang === 'en' ? metric.name_en : metric.name_zh}
-            extra={<Typography.Text type="secondary">v{metric.formula_version}</Typography.Text>}
-          >
-            {metric.kind === 'series' && Array.isArray(metric.value) ? (
-              <MetricSeries items={metric.value} />
-            ) : (
-              <Statistic value={displayMetricValue(metric)} />
-            )}
-            {metric.quality !== 'ok' && <Tag style={{ marginTop: 8 }}>{t('report.quality.noData')}</Tag>}
-          </Card>
-        </Col>
-      ))}
+      {metrics.map((metric) => {
+        const isScalar = metric.kind === 'scalar';
+        const formattedVal = displayMetricValue(metric);
+        const domainColor = DOMAIN_TAG_COLORS[metric.domain] || 'blue';
+
+        return (
+          <Col xs={24} sm={12} xl={8} key={metric.code}>
+            <div
+              className="cockpit-card"
+              style={{
+                borderRadius: 12,
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                padding: '16px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                height: '100%',
+                minHeight: 140,
+                cursor: isScalar ? 'pointer' : 'default',
+                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+              onClick={() => isScalar && onDrilldown(metric)}
+            >
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <Space size={6}>
+                    <Tag color={domainColor} style={{ margin: 0, fontSize: 10, lineHeight: '18px', fontWeight: 600, textTransform: 'uppercase' }}>
+                      {metric.domain}
+                    </Tag>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#1e293b' }}>
+                      {lang === 'en' ? metric.name_en : metric.name_zh}
+                    </span>
+                  </Space>
+                  <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#94a3b8' }}>
+                    v{metric.formula_version}
+                  </span>
+                </div>
+
+                {metric.kind === 'series' && Array.isArray(metric.value) ? (
+                  <MetricSeries items={metric.value} />
+                ) : (
+                  <div style={{ margin: '8px 0 4px' }}>
+                    <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'monospace', color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                      {formattedVal}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
+                <Space size={6}>
+                  <Badge status={metric.quality === 'ok' ? 'success' : 'default'} />
+                  <span style={{ fontSize: 11, color: metric.quality === 'ok' ? '#16a34a' : '#94a3b8' }}>
+                    {metric.quality === 'ok' ? (lang === 'en' ? 'Live data' : '正常采集') : t('report.quality.noData')}
+                  </span>
+                </Space>
+                {isScalar && (
+                  <Tooltip title={lang === 'en' ? 'Click to drill down' : '点击穿透下钻明细'}>
+                    <span style={{ fontSize: 11, color: '#3b82f6', display: 'inline-flex', alignItems: 'center', gap: 2, fontWeight: 500 }}>
+                      {lang === 'en' ? 'Drilldown' : '下钻'} <ArrowRightOutlined style={{ fontSize: 10 }} />
+                    </span>
+                  </Tooltip>
+                )}
+              </div>
+            </div>
+          </Col>
+        );
+      })}
     </Row>
   );
 }
@@ -339,7 +413,7 @@ export default function ReportCenter() {
     { title: t('report.currentVersion'), dataIndex: 'current_version', width: 110 },
     { title: t('report.publishedVersion'), dataIndex: 'published_version', width: 120, render: (value: number) => value || '-' },
     {
-      title: t('common.actions'), key: 'actions', width: 410, fixed: 'right',
+      title: t('common.actions'), key: 'actions', width: 380, fixed: 'right',
       render: (_, row) => (
         <Space size={4}>
           <Button type="link" size="small" onClick={() => void loadDetail(row)}>{t('report.view')}</Button>
@@ -372,47 +446,143 @@ export default function ReportCenter() {
   ];
 
   return (
-    <Card title={t('report.title')} extra={<Button type="primary" icon={<FileAddOutlined />} onClick={() => {
-      createForm.setFieldsValue({ period, template_id: templates[0]?.id });
-      setCreateOpen(true);
-    }}>{t('report.new')}</Button>}>
-      <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <Alert type="info" showIcon message={t('report.subtitle')} />
-        <Tabs activeKey={tab} items={tabs} onChange={(key) => setTab(key as ReportTab)} />
-        {tab !== 'library' && tab !== 'catalog' && (
-          <Space wrap>
-            <Typography.Text>{t('report.period')}</Typography.Text>
-            <DatePicker.RangePicker value={period} allowClear={false} onChange={(value) => value && setPeriod(value as [Dayjs, Dayjs])} />
-            {tab === 'project' && (
-              <Select
-                allowClear showSearch optionFilterProp="label" style={{ width: 340 }} value={projectId}
-                placeholder={t('report.allProjects')} onChange={setProjectId}
-                options={projects.map((row) => ({ value: row.id, label: `${row.project_code} ${row.name}` }))}
-              />
-            )}
-            <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void runQuery()}>{t('report.refresh')}</Button>
-            <Typography.Text type="secondary">{t('report.filtersApplied')}</Typography.Text>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 顶部态势中枢横幅 */}
+      <Card
+        className="bezel-card"
+        bodyStyle={{ padding: '20px 24px' }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <FundOutlined style={{ fontSize: 20, color: '#2563eb' }} />
+              <Typography.Title level={4} style={{ margin: 0, fontWeight: 700, color: '#0f172a' }}>
+                {t('report.title')}
+              </Typography.Title>
+              <Tag color="blue" style={{ borderRadius: 9999, fontWeight: 600 }}>
+                {lang === 'en' ? '7-Domain Engine' : '七域指标引擎'}
+              </Tag>
+            </div>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+              {t('report.subtitle')}
+            </Typography.Text>
+          </div>
+          <Space size={12} wrap>
+            <Button
+              type="primary"
+              icon={<FileAddOutlined />}
+              onClick={() => {
+                createForm.setFieldsValue({ period, template_id: templates[0]?.id });
+                setCreateOpen(true);
+              }}
+            >
+              {t('report.new')}
+            </Button>
           </Space>
-        )}
-        {tab === 'library' ? (
-          <Table<ReportRow> rowKey="id" columns={reportColumns} dataSource={reports} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }} />
-        ) : tab === 'catalog' ? (
-          <Table<MetricDefinition> rowKey="code" columns={catalogColumns} dataSource={catalog} scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }} />
-        ) : (
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
-            <MetricCards metrics={queryResult?.metrics ?? []} onDrilldown={(metric) => void openDrilldown(metric)} />
-            {tab === 'operations' && (
-              <InvestmentPanel
-                subjectType="shared_operations"
-                lifecycleStage="run"
-                title={t('report.sharedOperationsLedger')}
-              />
-            )}
-          </Space>
-        )}
-      </Space>
+        </div>
+      </Card>
 
-      <Modal title={t('report.new')} open={createOpen} onOk={() => void createReport()} confirmLoading={createSaving} onCancel={() => setCreateOpen(false)} destroyOnClose>
+      {/* 主态势工作台 */}
+      <Card className="bezel-card" bodyStyle={{ padding: '16px 20px' }}>
+        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+          <Tabs
+            activeKey={tab}
+            items={tabs}
+            onChange={(key) => setTab(key as ReportTab)}
+          />
+
+          {tab !== 'library' && tab !== 'catalog' && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+              }}
+            >
+              <Space wrap size={12}>
+                <span style={{ fontSize: 13, fontWeight: 500, color: '#475569' }}>{t('report.period')}:</span>
+                <DatePicker.RangePicker
+                  value={period}
+                  allowClear={false}
+                  onChange={(value) => value && setPeriod(value as [Dayjs, Dayjs])}
+                />
+                {tab === 'project' && (
+                  <Select
+                    allowClear
+                    showSearch
+                    optionFilterProp="label"
+                    style={{ width: 320 }}
+                    value={projectId}
+                    placeholder={t('report.allProjects')}
+                    onChange={setProjectId}
+                    options={projects.map((row) => ({ value: row.id, label: `${row.project_code} ${row.name}` }))}
+                  />
+                )}
+                <Button
+                  icon={<ReloadOutlined />}
+                  loading={loading}
+                  onClick={() => void runQuery()}
+                >
+                  {t('report.refresh')}
+                </Button>
+              </Space>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {t('report.filtersApplied')}
+              </Typography.Text>
+            </div>
+          )}
+
+          {tab === 'library' ? (
+            <Table<ReportRow>
+              rowKey="id"
+              columns={reportColumns}
+              dataSource={reports}
+              scroll={{ x: 'max-content' }}
+              pagination={{ pageSize: 20 }}
+            />
+          ) : tab === 'catalog' ? (
+            <Table<MetricDefinition>
+              rowKey="code"
+              columns={catalogColumns}
+              dataSource={catalog}
+              scroll={{ x: 'max-content' }}
+              pagination={{ pageSize: 20 }}
+            />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 4 }}>
+              <MetricCards
+                metrics={queryResult?.metrics ?? []}
+                onDrilldown={(metric) => void openDrilldown(metric)}
+              />
+              {tab === 'operations' && (
+                <div style={{ marginTop: 8 }}>
+                  <InvestmentPanel
+                    subjectType="shared_operations"
+                    lifecycleStage="run"
+                    title={t('report.sharedOperationsLedger')}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </Space>
+      </Card>
+
+      {/* 新建报告 Modal */}
+      <Modal
+        title={t('report.new')}
+        open={createOpen}
+        onOk={() => void createReport()}
+        confirmLoading={createSaving}
+        onCancel={() => setCreateOpen(false)}
+        destroyOnClose
+      >
         <Form form={createForm} layout="vertical" preserve={false}>
           <Form.Item name="template_id" label={t('report.template')} rules={[{ required: true }]}>
             <Select options={templates.filter((row) => row.restricted_metric_count === 0).map((row) => ({ value: row.id, label: row.name }))} />
@@ -422,15 +592,22 @@ export default function ReportCenter() {
         </Form>
       </Modal>
 
+      {/* 发布报告 Modal */}
       <Modal title={t('report.publish')} open={!!publishTarget} onOk={() => void publish()} onCancel={() => setPublishTarget(undefined)}>
         <Space direction="vertical" style={{ width: '100%' }}>
           <Typography.Text>{t('report.audience')}</Typography.Text>
-          <Select mode="multiple" style={{ width: '100%' }} value={audienceRoles} onChange={setAudienceRoles}
-            options={ALL_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))} />
+          <Select
+            mode="multiple"
+            style={{ width: '100%' }}
+            value={audienceRoles}
+            onChange={setAudienceRoles}
+            options={ALL_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
+          />
           <Alert type="warning" showIcon message={t('report.audienceHint')} />
         </Space>
       </Modal>
 
+      {/* 报告详情 Drawer */}
       <Drawer title={detail?.title} width={760} open={!!detail} onClose={() => setDetail(undefined)}>
         {detail?.version ? (
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -439,23 +616,40 @@ export default function ReportCenter() {
               <Typography.Text>{t('report.version')} {detail.version.version}</Typography.Text>
               <Typography.Text type="secondary">{detail.version.checksum.slice(0, 12)}</Typography.Text>
             </Space>
-            <Input.TextArea rows={5} value={narrative} disabled={detail.status !== 'draft'} onChange={(event) => setNarrative(event.target.value)} placeholder={t('report.narrative')} />
-            {detail.status === 'draft' && <Button type="primary" onClick={() => void saveNarrative()}>{t('report.saveNarrative')}</Button>}
+            <Input.TextArea
+              rows={5}
+              value={narrative}
+              disabled={detail.status !== 'draft'}
+              onChange={(event) => setNarrative(event.target.value)}
+              placeholder={t('report.narrative')}
+            />
+            {detail.status === 'draft' && (
+              <Button type="primary" onClick={() => void saveNarrative()}>
+                {t('report.saveNarrative')}
+              </Button>
+            )}
             <MetricCards metrics={detail.version.metric_snapshot.metrics} onDrilldown={(metric) => void openDrilldown(metric)} />
           </Space>
         ) : <Empty />}
       </Drawer>
 
-      <Drawer title={`${t('report.drilldown')} · ${drilldown ? (lang === 'en' ? drilldown.metric.name_en : drilldown.metric.name_zh) : ''}`} width={900} open={!!drilldown} onClose={() => setDrilldown(undefined)}>
+      {/* 指标下钻 Drawer */}
+      <Drawer
+        title={`${t('report.drilldown')} · ${drilldown ? (lang === 'en' ? drilldown.metric.name_en : drilldown.metric.name_zh) : ''}`}
+        width={900}
+        open={!!drilldown}
+        onClose={() => setDrilldown(undefined)}
+      >
         {drilldown && (
           <Table<Record<string, unknown>>
             rowKey={(row) => String(row.id)}
             dataSource={drilldown.rows}
             columns={Object.keys(drilldown.rows[0] ?? {}).map((key) => ({ title: key, dataIndex: key, width: 160 }))}
-            scroll={{ x: 'max-content' }} pagination={{ pageSize: 20 }}
+            scroll={{ x: 'max-content' }}
+            pagination={{ pageSize: 20 }}
           />
         )}
       </Drawer>
-    </Card>
+    </div>
   );
 }

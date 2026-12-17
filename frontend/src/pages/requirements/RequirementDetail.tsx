@@ -647,6 +647,36 @@ function ActualEffortCell({
   );
 }
 
+/** 计划工天行内就地编辑 (Click-to-Edit) */
+function PlanEffortCell({
+  task,
+  editable,
+  onSave,
+}: {
+  task: RequirementTask;
+  editable: boolean;
+  onSave: (v: number | null) => void;
+}) {
+  const [val, setVal] = useState<number | null>(task.plan_effort ?? null);
+  useEffect(() => {
+    setVal(task.plan_effort ?? null);
+  }, [task.plan_effort]);
+  if (!editable) return <>{task.plan_effort ?? '-'}</>;
+  return (
+    <InputNumber
+      size="small"
+      min={0}
+      precision={1}
+      style={{ width: 68 }}
+      value={val ?? undefined}
+      onChange={(v) => setVal((v as number | null) ?? null)}
+      onBlur={() => {
+        if (val !== (task.plan_effort ?? null)) onSave(val);
+      }}
+    />
+  );
+}
+
 export default function RequirementDetail() {
   const t = useT();
   const et = useEnums();
@@ -968,6 +998,16 @@ export default function RequirementDetail() {
     }
   };
 
+  const updateTaskPlan = async (task: RequirementTask, plan_effort: number | null) => {
+    try {
+      await api.patch(`/requirements/tasks/${task.id}`, { plan_effort });
+      message.success(t('req.saved'));
+      void load();
+    } catch {
+      // 已统一提示
+    }
+  };
+
   // ---------- 关闭收尾：转出 ----------
   const [problemOpen, setProblemOpen] = useState(false);
   const [problemSaving, setProblemSaving] = useState(false);
@@ -1119,10 +1159,17 @@ export default function RequirementDetail() {
       key: 'effort',
       width: 170,
       render: (_: unknown, r: RequirementTask) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {t('req.task.planEffort')}: {r.plan_effort ?? '-'}
-          </Typography.Text>
+        <Space direction="vertical" size={2}>
+          <Space size={4}>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {t('req.task.planEffort')}:
+            </Typography.Text>
+            <PlanEffortCell
+              task={r}
+              editable={canChangeTaskStatus(r)}
+              onSave={(v) => void updateTaskPlan(r, v)}
+            />
+          </Space>
           <Space size={4}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {t('req.task.actualEffort')}:
