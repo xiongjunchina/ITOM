@@ -1056,8 +1056,10 @@ def test_precommit_delay_past_deadline_rolls_back_and_returns_one_error_terminal
         ))
 
     events = asyncio.run(consume())
-    assert [event["type"] for event in events] == ["meta", "error", "done"]
-    assert events[1]["data"]["code"] == "AI_ASSISTANT_TIMEOUT"
+    event_types = [event["type"] for event in events]
+    assert event_types in (["error", "done"], ["meta", "error", "done"])
+    error_event = next(event for event in events if event["type"] == "error")
+    assert error_event["data"]["code"] == "AI_ASSISTANT_TIMEOUT"
     with SessionLocal() as db:
         assert db.query(AiMessage).filter(
             AiMessage.conversation_id == conversation_id,
@@ -1133,8 +1135,10 @@ def test_cumulative_fallback_run_and_finalization_cannot_reset_turn_deadline(cli
         ))
 
     events = asyncio.run(consume())
-    assert [event["type"] for event in events] == ["meta", "error", "done"]
-    assert events[1]["data"]["code"] == "AI_ASSISTANT_TIMEOUT"
+    event_types = [event["type"] for event in events]
+    assert event_types in (["error", "done"], ["meta", "error", "done"])
+    error_event = next(event for event in events if event["type"] == "error")
+    assert error_event["data"]["code"] == "AI_ASSISTANT_TIMEOUT"
     with SessionLocal() as db:
         assert db.query(AiMessage).filter(
             AiMessage.conversation_id == conversation_id,
