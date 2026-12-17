@@ -53,6 +53,7 @@ import { PROJECT_STATUS } from '../../api/types';
 import { useEnums } from '../../i18n/enums';
 import { HealthDot, StatusBadge, fetchLinkableRequirements } from './shared';
 import CharterImportModal from './CharterImportModal';
+import { saveListNavigationContext } from '../../components/AdjacentRecordNavigator';
 import ReasonModal from './ReasonModal';
 import ProjectEditModal, { type ProjectEditModalProject } from './ProjectEditModal';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
@@ -206,6 +207,7 @@ function ProjectList() {
         scope: mineOnly ? 'mine' : undefined,
       });
       setItems(res.items);
+      saveListNavigationContext('projects', res.items.map((item) => item.id));
       setTotal(res.total);
     } catch {
       // 已统一提示

@@ -34,6 +34,7 @@ import InvestmentPanel from '../../components/investment/InvestmentPanel';
 import { canHandleTask, hasPermission, useAuthStore } from '../../stores/auth';
 import { useRoleOptions } from '../../utils/roleOptions';
 import { useGoBack } from '../../utils/nav';
+import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useProcessTaskView } from '../../utils/processTaskView';
 import { isRequesterOnly } from '../../components/menu';
 import { useT } from '../../i18n';
@@ -786,6 +787,11 @@ export default function TicketDetail() {
             <Button icon={<ArrowLeftOutlined />} onClick={() => goBack(TYPE_LIST_PATH[detail.ticket_type as TicketType] ?? '/itsm/tickets')}>
               {t('itsm.back')}
             </Button>
+            <AdjacentRecordNavigator
+              scope="tickets"
+              currentId={id}
+              onNavigatePath={(nextId) => `/itsm/tickets/${nextId}`}
+            />
             <Tag color="geekblue" style={{ fontSize: 13, padding: '2px 8px', fontWeight: 600 }}>
               {detail.ticket_code}
             </Tag>

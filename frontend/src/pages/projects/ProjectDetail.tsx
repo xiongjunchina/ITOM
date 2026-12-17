@@ -44,6 +44,7 @@ import {
 import dayjs, { Dayjs } from 'dayjs';
 import { api } from '../../api/client';
 import { useGoBack } from '../../utils/nav';
+import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useT } from '../../i18n';
 import { useEnums } from '../../i18n/enums';
 import { ExampleAlert } from '../../components/ExampleTag';
@@ -2669,6 +2670,11 @@ export default function ProjectDetail() {
               <Button icon={<ArrowLeftOutlined />} size="small" onClick={() => goBack('/projects/list')}>
                 {t('proj.back')}
               </Button>
+              <AdjacentRecordNavigator
+                scope="projects"
+                currentId={id}
+                onNavigatePath={(nextId) => `/projects/${nextId}`}
+              />
               <Tag color="blue" style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 12, padding: '2px 8px' }}>
                 {detail.project_code}
               </Tag>

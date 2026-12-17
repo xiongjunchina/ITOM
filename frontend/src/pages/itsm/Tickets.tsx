@@ -35,6 +35,7 @@ import type { AttachmentItem, Member, ServiceFormField, ServiceItem, ServiceItem
 import { PRIORITY_COLORS } from '../../api/types';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
 import BatchDeleteToolbar from '../../components/BatchDeleteToolbar';
+import { saveListNavigationContext } from '../../components/AdjacentRecordNavigator';
 
 /** 状态 → Badge 样式（按语义猜测，未匹配用 processing；含变更状态机 rejected/rolled_back） */
 function statusBadge(status: string): 'default' | 'success' | 'error' | 'warning' | 'processing' {
@@ -236,6 +237,7 @@ export default function Tickets({ fixedType }: { fixedType: TicketType }) {
         scope: mineOnly ? 'mine' : undefined,
       });
       setItems(res.items);
+      saveListNavigationContext('tickets', res.items.map((item) => item.id));
       setTotal(res.total);
       setStatusOptions((prev) => {
         const next = { ...prev };

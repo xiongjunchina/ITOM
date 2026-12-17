@@ -20,6 +20,7 @@ import type { ColumnsType } from 'antd/es/table';
 import Table from '../../components/SortableTable';
 import { ArrowLeftOutlined, LinkOutlined } from '@ant-design/icons';
 import { useGoBack } from '../../utils/nav';
+import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useProcessTaskView } from '../../utils/processTaskView';
 import { isRequesterOnly } from '../../components/menu';
 import { canHandleTask, useAuthStore } from '../../stores/auth';
@@ -318,6 +319,11 @@ export default function ProblemDetail() {
             <Button icon={<ArrowLeftOutlined />} onClick={() => goBack('/itsm/problems')}>
               {t('itsm.back')}
             </Button>
+            <AdjacentRecordNavigator
+              scope="problems"
+              currentId={id}
+              onNavigatePath={(nextId) => `/itsm/problems/${nextId}`}
+            />
             <Typography.Title level={4} style={{ margin: 0, fontWeight: 700 }}>
               {detail.problem_code} · {detail.title}
             </Typography.Title>

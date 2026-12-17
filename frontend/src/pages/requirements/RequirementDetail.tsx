@@ -41,6 +41,7 @@ import {
 import dayjs, { Dayjs } from 'dayjs';
 import { api } from '../../api/client';
 import { useGoBack } from '../../utils/nav';
+import AdjacentRecordNavigator from '../../components/AdjacentRecordNavigator';
 import { useProcessTaskView } from '../../utils/processTaskView';
 import { isRequesterOnly } from '../../components/menu';
 import { useT } from '../../i18n';
@@ -2004,6 +2005,11 @@ export default function RequirementDetail() {
                 <Button size="small" icon={<ArrowLeftOutlined />} onClick={() => goBack('/requirements/overview')}>
                   {t('req.back')}
                 </Button>
+                <AdjacentRecordNavigator
+                  scope="requirements"
+                  currentId={id}
+                  onNavigatePath={(nextId) => `/requirements/${nextId}`}
+                />
                 <Tag color="blue" style={{ fontFamily: 'monospace', fontWeight: 600, margin: 0 }}>
                   {detail.requirement_code}
                 </Tag>

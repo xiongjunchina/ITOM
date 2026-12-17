@@ -62,6 +62,7 @@ import { DecisionTag, MoscowTag, QuadrantTag, ReqStatusBadge, RouteTag, fmtDt } 
 import RequirementImportModal from './RequirementImportModal';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
 import BatchDeleteToolbar from '../../components/BatchDeleteToolbar';
+import { saveListNavigationContext } from '../../components/AdjacentRecordNavigator';
 
 const STATUS_KEYS = Object.keys(REQ_STATUS) as RequirementStatus[];
 
@@ -289,6 +290,7 @@ export default function Requirements() {
               page_size: pageSize,
             });
       setItems(res.items);
+      saveListNavigationContext('requirements', res.items.map((item) => item.id));
       setTotal(res.total);
     } catch {
       // 已统一提示

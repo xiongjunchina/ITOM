@@ -16,6 +16,7 @@ import type { Member, ProblemRow, ServiceItem, TicketPriority } from '../../api/
 import { PRIORITY_COLORS, PROBLEM_STATUS_LABELS } from '../../api/types';
 import DocumentTypeHint from '../../components/DocumentTypeHint';
 import BatchDeleteToolbar from '../../components/BatchDeleteToolbar';
+import { saveListNavigationContext } from '../../components/AdjacentRecordNavigator';
 
 export function problemStatusBadge(
   status: string,
@@ -76,6 +77,7 @@ export default function Problems() {
         priority: priority || undefined,
       });
       setItems(res.items);
+      saveListNavigationContext('problems', res.items.map((item) => item.id));
       setTotal(res.total);
     } catch {
       // 已统一提示
