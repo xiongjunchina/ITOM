@@ -449,6 +449,7 @@ POST /api/requirements/{id}/close            # validate all acceptance criteria 
 
 ```text
 GET/POST/PATCH /api/admin/process-definitions (nested steps with stable step_code; a used version may maintain only cc_roles in place for future node activations, while node/RACI/SLA changes require a new version)
+POST /api/admin/process-definitions/{id}/simulate # read-only workflow simulation & dry run: handler resolution, candidate pool, CC recipients, and empty-role blocking warnings
 GET /api/process-instances?entity= | GET /api/process-monitor   # stuck/overdue aggregation
 POST /api/process-tasks/{id}/complete
 GET /api/process-tasks/{id}/reassign-candidates

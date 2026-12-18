@@ -94,6 +94,25 @@ export const zh: Dict = {
   'proc.col.completedAt': '完成时间',
   'proc.overdue': '已超时',
   'proc.totalN': '共 {n} 条',
+
+  // 流程模拟
+  'proc.simulate.btn': '流程模拟',
+  'proc.simulate.title': '流程沙盒仿真推演',
+  'proc.simulate.subtitle': '推演单据引用此流程时的全链路处理人落点与知会人推送，排查空悬阻断风险',
+  'proc.simulate.status.healthy': '正常',
+  'proc.simulate.status.blocked': '阻断',
+  'proc.simulate.status.warning': '提示',
+  'proc.simulate.summary.pass': '全链路健康体检通过，所有节点处理人与知会人均已解析到在岗成员。',
+  'proc.simulate.summary.blocked': '发现 {n} 处阻塞节点（无在岗人员配置），单据流转将陷入阻断！',
+  'proc.simulate.summary.warn': '流程可流转，但存在 {n} 处提示项（如知会人为空或人工指派节点）。',
+  'proc.simulate.handler': '处理人落点',
+  'proc.simulate.candidates': '候选人池',
+  'proc.simulate.cc': '知会人推送',
+  'proc.simulate.emptyRole': '无在岗人员',
+  'proc.simulate.manualAssign': '人工指定',
+  'proc.simulate.noCc': '无知会人',
+  'proc.simulate.preferredAssignee': '模拟指定受理人',
+  'proc.simulate.preferredPlaceholder': '默认按角色解析（可指定人员测试覆盖）',
 };
 
 export const en: Dict = {
@@ -189,4 +208,23 @@ export const en: Dict = {
   'proc.col.completedAt': 'Completed At',
   'proc.overdue': 'Overdue',
   'proc.totalN': '{n} total',
+
+  // Process simulation
+  'proc.simulate.btn': 'Simulate',
+  'proc.simulate.title': 'Workflow Simulation & Dry Run',
+  'proc.simulate.subtitle': 'Simulate ticket routing, handler resolution, and CC notifications to prevent blocked workflows',
+  'proc.simulate.status.healthy': 'Healthy',
+  'proc.simulate.status.blocked': 'Blocked',
+  'proc.simulate.status.warning': 'Warning',
+  'proc.simulate.summary.pass': 'All steps passed health check. Handlers and CC recipients are fully resolved.',
+  'proc.simulate.summary.blocked': 'Found {n} blocked step(s) with no active on-duty personnel!',
+  'proc.simulate.summary.warn': 'Workflow can proceed, but has {n} warning(s) (e.g. empty CC or manual assignment).',
+  'proc.simulate.handler': 'Handler Resolution',
+  'proc.simulate.candidates': 'Candidate Pool',
+  'proc.simulate.cc': 'CC Notifications',
+  'proc.simulate.emptyRole': 'No Personnel',
+  'proc.simulate.manualAssign': 'Manual Assignment',
+  'proc.simulate.noCc': 'No CC Recipients',
+  'proc.simulate.preferredAssignee': 'Simulated Preferred Assignee',
+  'proc.simulate.preferredPlaceholder': 'Default by role (select member to test override)',
 };

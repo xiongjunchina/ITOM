@@ -64,6 +64,50 @@ def resolve_definition(
     return definition
 
 
+def resolve_candidates_for_role(db: Session, target: str | None) -> list[OrgMember]:
+    """根据角色码或 group:组码，查找当前所有在岗且账号激活的候选人列表。"""
+    if not target:
+        return []
+    if target.startswith(GROUP_PREFIX):
+        code = target[len(GROUP_PREFIX):]
+        group = db.query(UserGroup).filter(UserGroup.code == code, UserGroup.is_deleted.is_(False)).first()
+        if not group:
+            return []
+        return (
+            db.query(OrgMember)
+            .join(UserGroupMember, UserGroupMember.person_id == OrgMember.id)
+            .filter(
+                UserGroupMember.group_id == group.id,
+                UserGroupMember.is_deleted.is_(False),
+                OrgMember.status == "在岗",
+                OrgMember.is_deleted.is_(False),
+            )
+            .all()
+        )
+
+    custom_base = {
+        r.code: r.base_role
+        for r in db.query(Role).filter(Role.is_builtin.is_(False), Role.is_deleted.is_(False))
+    }
+    candidates = (
+        db.query(AuthUser, OrgMember)
+        .join(OrgMember, AuthUser.person_id == OrgMember.id)
+        .filter(AuthUser.is_active.is_(True), OrgMember.status == "在岗", OrgMember.is_deleted.is_(False))
+        .all()
+    )
+    result: list[OrgMember] = []
+    seen: set[str] = set()
+    for u, m in candidates:
+        if m.id in seen:
+            continue
+        keys = set(u.roles or [])
+        keys |= {custom_base[c] for c in list(keys) if custom_base.get(c)}
+        if target in keys:
+            seen.add(m.id)
+            result.append(m)
+    return result
+
+
 def _resolve_assignee(db: Session, step: ProcessStep, preferred: str | None) -> str | None:
     """指派解析：优先单据受理人；否则按步骤默认角色/用户组找一个在岗成员。
 
@@ -71,42 +115,8 @@ def _resolve_assignee(db: Session, step: ProcessStep, preferred: str | None) -> 
     """
     if preferred:
         return preferred
-    target = step.default_role
-    if not target:
-        return None
-    if target.startswith(GROUP_PREFIX):
-        code = target[len(GROUP_PREFIX):]
-        group = db.query(UserGroup).filter(UserGroup.code == code, UserGroup.is_deleted.is_(False)).first()
-        if not group:
-            return None
-        member = (
-            db.query(OrgMember)
-            .join(UserGroupMember, UserGroupMember.person_id == OrgMember.id)
-            .filter(
-                UserGroupMember.group_id == group.id,
-                UserGroupMember.is_deleted.is_(False),
-                OrgMember.status == "在岗",
-            )
-            .first()
-        )
-        return member.id if member else None
-
-    custom_base = {
-        r.code: r.base_role
-        for r in db.query(Role).filter(Role.is_builtin.is_(False), Role.is_deleted.is_(False))
-    }
-    candidates = (
-        db.query(AuthUser)
-        .join(OrgMember, AuthUser.person_id == OrgMember.id)
-        .filter(AuthUser.is_active.is_(True), OrgMember.status == "在岗")
-        .all()
-    )
-    for u in candidates:
-        keys = set(u.roles or [])
-        keys |= {custom_base[c] for c in list(keys) if custom_base.get(c)}
-        if target in keys:
-            return u.person_id
-    return None
+    candidates = resolve_candidates_for_role(db, step.default_role)
+    return candidates[0].id if candidates else None
 
 
 ENTITY_LINKS = {
@@ -122,39 +132,8 @@ ENTITY_LINKS = {
 
 def _resolve_key_persons(db: Session, key: str) -> list[str]:
     """解析角色码或 group:组码 → 在岗人员 person_id 列表（知会解析用）。"""
-    if key.startswith(GROUP_PREFIX):
-        code = key[len(GROUP_PREFIX):]
-        group = db.query(UserGroup).filter(UserGroup.code == code, UserGroup.is_deleted.is_(False)).first()
-        if not group:
-            return []
-        members = (
-            db.query(OrgMember)
-            .join(UserGroupMember, UserGroupMember.person_id == OrgMember.id)
-            .filter(
-                UserGroupMember.group_id == group.id,
-                UserGroupMember.is_deleted.is_(False),
-                OrgMember.status == "在岗",
-            )
-            .all()
-        )
-        return [m.id for m in members]
-    custom_base = {
-        r.code: r.base_role
-        for r in db.query(Role).filter(Role.is_builtin.is_(False), Role.is_deleted.is_(False))
-    }
-    result = []
-    candidates = (
-        db.query(AuthUser)
-        .join(OrgMember, AuthUser.person_id == OrgMember.id)
-        .filter(AuthUser.is_active.is_(True), OrgMember.status == "在岗")
-        .all()
-    )
-    for u in candidates:
-        keys = set(u.roles or [])
-        keys |= {custom_base[c] for c in list(keys) if custom_base.get(c)}
-        if key in keys:
-            result.append(u.person_id)
-    return result
+    candidates = resolve_candidates_for_role(db, key)
+    return [m.id for m in candidates]
 
 
 def _notify_cc(db: Session, instance: ProcessInstance, step: ProcessStep, assignee: str | None):
@@ -1374,4 +1353,112 @@ def instance_view(db: Session, entity_type: str, entity_id: str) -> dict | None:
             "returned_by": latest_rejection.completed_by,
             "returned_by_name": member_names.get(latest_rejection.completed_by),
         } if latest_rejection else None,
+    }
+
+
+def simulate_process_definition(
+    db: Session,
+    definition: ProcessDefinition,
+    preferred_assignee: str | None = None,
+) -> dict:
+    """对流程定义进行纯只读沙盒仿真推演，解析每个步骤的人员落点与健康状态。"""
+    role_names = {
+        r.code: r.name
+        for r in db.query(Role).filter(Role.is_deleted.is_(False)).all()
+    }
+    group_names = {
+        f"{GROUP_PREFIX}{g.code}": f"组：{g.name}"
+        for g in db.query(UserGroup).filter(UserGroup.is_deleted.is_(False)).all()
+    }
+    name_map = {**role_names, **group_names}
+
+    steps = [s for s in definition.steps if not s.is_deleted]
+    steps.sort(key=lambda s: s.seq)
+
+    simulated_steps = []
+    blocked_count = 0
+    warning_count = 0
+
+    def format_member(m: OrgMember) -> dict:
+        dept_name = m.department.name if m.department else None
+        return {
+            "id": m.id,
+            "name": m.name,
+            "employee_no": m.employee_no,
+            "department": dept_name,
+        }
+
+    for step in steps:
+        step_code = step.step_code or f"step_{step.seq}"
+        default_role = step.default_role
+        default_role_label = name_map.get(default_role, default_role or "未配置")
+
+        matched_assignee = None
+        candidates_list = []
+        status = "healthy"
+        warning = None
+
+        if default_role:
+            candidates = resolve_candidates_for_role(db, default_role)
+            candidates_list = [format_member(c) for c in candidates]
+            if candidates:
+                preferred_match = next((c for c in candidates if c.id == preferred_assignee), None) if preferred_assignee else None
+                chosen = preferred_match or candidates[0]
+                matched_assignee = format_member(chosen)
+            else:
+                status = "empty_role"
+                warning = f"角色【{default_role_label}】当前无在岗人员，单据流转至此步将陷入无人受理！"
+                blocked_count += 1
+        else:
+            status = "manual_assignment"
+            warning = "未配置默认角色，单据流转至此步需前序节点人工指派或沿用单据受理人"
+            warning_count += 1
+
+        # 知会人解析
+        cc_roles = step.cc_roles or []
+        cc_results = []
+        for cr in cc_roles:
+            cr_label = name_map.get(cr, cr)
+            cr_members = resolve_candidates_for_role(db, cr)
+            active_cc = [m for m in cr_members if not matched_assignee or m.id != matched_assignee["id"]]
+            is_empty = len(active_cc) == 0
+            cc_results.append({
+                "role_code": cr,
+                "role_name": cr_label,
+                "members": [format_member(m) for m in active_cc],
+                "count": len(active_cc),
+                "is_empty": is_empty,
+            })
+            if is_empty:
+                warning_count += 1
+
+        simulated_steps.append({
+            "seq": step.seq,
+            "step_code": step_code,
+            "name": step.name,
+            "node_type": step.node_type or "processing",
+            "autonomy_level": step.autonomy_level,
+            "sla_hours": step.sla_hours,
+            "description": step.description,
+            "default_role": default_role,
+            "default_role_name": default_role_label,
+            "matched_assignee": matched_assignee,
+            "candidates": candidates_list,
+            "candidate_count": len(candidates_list),
+            "status": status,
+            "warning": warning,
+            "cc_roles": cc_results,
+        })
+
+    return {
+        "definition_id": definition.id,
+        "definition_code": definition.code,
+        "definition_name": definition.name,
+        "entity_type": definition.entity_type,
+        "version": definition.version,
+        "total_steps": len(simulated_steps),
+        "blocked_steps": blocked_count,
+        "warning_steps": warning_count,
+        "is_runnable": blocked_count == 0,
+        "steps": simulated_steps,
     }

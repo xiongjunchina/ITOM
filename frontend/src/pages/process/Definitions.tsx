@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Col,
@@ -15,14 +16,22 @@ import {
   Spin,
   Switch,
   Tag,
+  Tooltip,
   Typography,
   message,
   Popconfirm} from 'antd';
 import {
   ArrowDownOutlined,
   ArrowUpOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
   DeleteOutlined,
+  ExperimentOutlined,
   PlusOutlined,
+  ReloadOutlined,
+  TeamOutlined,
+  UserOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import { api } from '../../api/client';
 import {
@@ -32,8 +41,10 @@ import {
 } from '../../api/types';
 import type {
   AutonomyLevel,
+  Member,
   ProcessDefinition,
   ProcessNodeType,
+  ProcessSimulationResult,
   ProcessStepDef,
   TicketType,
   WorkflowEntityType,
@@ -102,6 +113,39 @@ export default function Definitions() {
   const [target, setTarget] = useState<ProcessDefinition | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<DefinitionForm>();
+
+  // 流程仿真状态
+  const [simDrawerOpen, setSimDrawerOpen] = useState(false);
+  const [simTarget, setSimTarget] = useState<ProcessDefinition | null>(null);
+  const [simLoading, setSimLoading] = useState(false);
+  const [simResult, setSimResult] = useState<ProcessSimulationResult | null>(null);
+  const [simPreferredAssignee, setSimPreferredAssignee] = useState<string | undefined>(undefined);
+  const [members, setMembers] = useState<Member[]>([]);
+
+  const runSimulation = useCallback(async (def: ProcessDefinition, preferredAssignee?: string) => {
+    setSimLoading(true);
+    try {
+      const payload = preferredAssignee ? { preferred_assignee: preferredAssignee } : {};
+      const res = await api.post<ProcessSimulationResult>(`/admin/process-definitions/${def.id}/simulate`, payload);
+      setSimResult(res);
+    } catch {
+      // 已统一提示
+    } finally {
+      setSimLoading(false);
+    }
+  }, []);
+
+  const openSimulation = (def: ProcessDefinition) => {
+    setSimTarget(def);
+    setSimPreferredAssignee(undefined);
+    setSimDrawerOpen(true);
+    void runSimulation(def);
+    if (members.length === 0) {
+      void api.getList<Member>('/members', { page: 1, page_size: 2000, scope: 'it' })
+        .then((res) => setMembers(res.items))
+        .catch(() => {});
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -288,6 +332,14 @@ export default function Definitions() {
         }
         extra={
           <Space>
+            <Button
+              type="link"
+              size="small"
+              icon={<ExperimentOutlined />}
+              onClick={() => openSimulation(def)}
+            >
+              {t('proc.simulate.btn')}
+            </Button>
             <Switch
               size="small"
               checked={def.active}
@@ -708,6 +760,223 @@ export default function Definitions() {
               )}
           </Form.List>
         </Form>
+      </Drawer>
+
+      {/* 流程沙盒仿真抽屉 */}
+      <Drawer
+        title={
+          <Space>
+            <ExperimentOutlined style={{ color: '#2563eb' }} />
+            <span>{t('proc.simulate.title')}</span>
+            {simTarget && <Tag color="geekblue">v{simTarget.version}</Tag>}
+            {simTarget && <Tag>{simTarget.name}</Tag>}
+          </Space>
+        }
+        open={simDrawerOpen}
+        width={Math.min(760, typeof window !== 'undefined' ? window.innerWidth : 760)}
+        onClose={() => setSimDrawerOpen(false)}
+        destroyOnClose
+      >
+        <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+          {t('proc.simulate.subtitle')}
+        </Typography.Paragraph>
+
+        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <Space>
+            <span style={{ fontSize: 13, color: '#64748b' }}>{t('proc.simulate.preferredAssignee')}:</span>
+            <Select
+              allowClear
+              placeholder={t('proc.simulate.preferredPlaceholder')}
+              style={{ width: 280 }}
+              value={simPreferredAssignee}
+              onChange={(val) => {
+                setSimPreferredAssignee(val);
+                if (simTarget) void runSimulation(simTarget, val);
+              }}
+              options={members.map((m) => ({
+                value: m.id,
+                label: `${m.name}${m.department_name ? ` (${m.department_name})` : ''}`,
+              }))}
+            />
+          </Space>
+          <Button
+            icon={<ReloadOutlined />}
+            size="small"
+            loading={simLoading}
+            onClick={() => simTarget && void runSimulation(simTarget, simPreferredAssignee)}
+          >
+            {t('common.refresh')}
+          </Button>
+        </div>
+
+        {simLoading && !simResult ? (
+          <div style={{ textAlign: 'center', padding: '60px 0' }}>
+            <Spin tip="正在推演流程流转路径..." />
+          </div>
+        ) : simResult ? (
+          <div>
+            {/* 顶栏体检状态总结 */}
+            <div style={{ marginBottom: 20 }}>
+              {simResult.blocked_steps > 0 ? (
+                <Alert
+                  type="error"
+                  showIcon
+                  icon={<CloseCircleOutlined />}
+                  message={<strong>{t('proc.simulate.summary.blocked', { n: simResult.blocked_steps })}</strong>}
+                  description="存在配置了角色但当前系统无任何在岗成员的步骤，单据流转至此将陷入阻塞。请及时前往「系统管理 - 角色管理/成员管理」进行人员配置。"
+                />
+              ) : simResult.warning_steps > 0 ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  icon={<WarningOutlined />}
+                  message={<strong>{t('proc.simulate.summary.warn', { n: simResult.warning_steps })}</strong>}
+                  description="流程可正常流转，但包含未配置角色的步骤（需人工指派）或知会人为空的步骤。"
+                />
+              ) : (
+                <Alert
+                  type="success"
+                  showIcon
+                  icon={<CheckCircleOutlined />}
+                  message={<strong>全链路健康体检通过</strong>}
+                  description={t('proc.simulate.summary.pass')}
+                />
+              )}
+            </div>
+
+            {/* 步骤卡片流 */}
+            {simResult.steps.map((step) => (
+              <Card
+                key={step.seq}
+                size="small"
+                style={{
+                  marginBottom: 16,
+                  borderColor: step.status === 'empty_role' ? '#ff4d4f' : step.status === 'manual_assignment' ? '#faad14' : '#e2e8f0',
+                  boxShadow: step.status === 'empty_role' ? '0 0 0 1px #ff4d4f' : 'none',
+                }}
+                title={
+                  <Space wrap size={6}>
+                    <Badge
+                      count={step.seq}
+                      style={{
+                        backgroundColor: step.status === 'empty_role' ? '#ff4d4f' : '#2563eb',
+                      }}
+                    />
+                    <Typography.Text strong style={{ fontSize: 15 }}>{step.name}</Typography.Text>
+                    <Tag color={step.node_type === 'approval' ? 'gold' : 'blue'}>
+                      {step.node_type === 'approval' ? t('proc.node.approval') : t('proc.node.processing')}
+                    </Tag>
+                    <Tag>{et.autonomy(step.autonomy_level)}</Tag>
+                    {step.sla_hours != null && <Tag color="cyan">SLA {step.sla_hours}h</Tag>}
+                  </Space>
+                }
+                extra={
+                  step.status === 'empty_role' ? (
+                    <Tag color="error" icon={<CloseCircleOutlined />}>⚠️ 空悬阻断</Tag>
+                  ) : step.status === 'manual_assignment' ? (
+                    <Tag color="warning" icon={<WarningOutlined />}>{t('proc.simulate.manualAssign')}</Tag>
+                  ) : (
+                    <Tag color="success" icon={<CheckCircleOutlined />}>{t('proc.simulate.status.healthy')}</Tag>
+                  )
+                }
+              >
+                {step.warning && (
+                  <Alert
+                    type={step.status === 'empty_role' ? 'error' : 'warning'}
+                    showIcon
+                    message={step.warning}
+                    style={{ marginBottom: 12, padding: '4px 12px' }}
+                  />
+                )}
+
+                <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: 6, marginBottom: 10 }}>
+                  <Row gutter={[12, 8]} align="middle">
+                    <Col xs={24} sm={6}>
+                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                        配置角色:
+                      </Typography.Text>
+                      <div style={{ fontWeight: 500 }}>
+                        {step.default_role_name || '（未配置）'}
+                      </div>
+                    </Col>
+                    <Col xs={24} sm={11}>
+                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                        {t('proc.simulate.handler')}:
+                      </Typography.Text>
+                      <div>
+                        {step.matched_assignee ? (
+                          <Space wrap size={4}>
+                            <UserOutlined style={{ color: '#2563eb' }} />
+                            <Typography.Text strong>{step.matched_assignee.name}</Typography.Text>
+                            {step.matched_assignee.department && (
+                              <Tag style={{ margin: 0 }}>{step.matched_assignee.department}</Tag>
+                            )}
+                            {step.matched_assignee.employee_no && (
+                              <span style={{ fontSize: 12, color: '#94a3b8' }}>({step.matched_assignee.employee_no})</span>
+                            )}
+                          </Space>
+                        ) : (
+                          <Typography.Text type="danger">{t('proc.simulate.emptyRole')}</Typography.Text>
+                        )}
+                      </div>
+                    </Col>
+                    <Col xs={24} sm={7}>
+                      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                        {t('proc.simulate.candidates')}:
+                      </Typography.Text>
+                      <div>
+                        {step.candidates.length > 0 ? (
+                          <Tooltip title={step.candidates.map((c) => `${c.name}${c.department ? `(${c.department})` : ''}`).join('、 ')}>
+                            <Tag color="geekblue" icon={<TeamOutlined />}>
+                              共 {step.candidates.length} 人在岗
+                            </Tag>
+                          </Tooltip>
+                        ) : (
+                          <Tag color="error">0 人在岗</Tag>
+                        )}
+                      </div>
+                    </Col>
+                  </Row>
+                </div>
+
+                <div>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {t('proc.simulate.cc')}:
+                  </Typography.Text>
+                  <div style={{ marginTop: 4 }}>
+                    {step.cc_roles.length > 0 ? (
+                      <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                        {step.cc_roles.map((cc) => (
+                          <div key={cc.role_code} style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <Tag color="purple">{cc.role_name}</Tag>
+                            <span>→</span>
+                            {cc.members.length > 0 ? (
+                              <Space wrap size={4}>
+                                {cc.members.map((m) => (
+                                  <Tag key={m.id} style={{ margin: 0 }}>
+                                    {m.name}{m.department ? ` (${m.department})` : ''}
+                                  </Tag>
+                                ))}
+                              </Space>
+                            ) : (
+                              <Typography.Text type="warning" style={{ fontSize: 12 }}>
+                                ⚠️ 该角色当前无知会接收人
+                              </Typography.Text>
+                            )}
+                          </div>
+                        ))}
+                      </Space>
+                    ) : (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        {t('proc.simulate.noCc')}
+                      </Typography.Text>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : null}
       </Drawer>
     </Card>
   );

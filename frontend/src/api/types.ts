@@ -796,6 +796,53 @@ export interface ProcessDefinition {
   steps: ProcessStepDef[];
 }
 
+/** 流程模拟推演结果 */
+export interface SimulatedMember {
+  id: string;
+  name: string;
+  employee_no?: string | null;
+  department?: string | null;
+}
+
+export interface SimulatedCcRole {
+  role_code: string;
+  role_name: string;
+  members: SimulatedMember[];
+  count: number;
+  is_empty: boolean;
+}
+
+export interface SimulatedStep {
+  seq: number;
+  step_code: string;
+  name: string;
+  node_type: ProcessNodeType;
+  autonomy_level: AutonomyLevel;
+  sla_hours?: number | null;
+  description?: string | null;
+  default_role?: string | null;
+  default_role_name: string;
+  matched_assignee?: SimulatedMember | null;
+  candidates: SimulatedMember[];
+  candidate_count: number;
+  status: 'healthy' | 'empty_role' | 'manual_assignment';
+  warning?: string | null;
+  cc_roles: SimulatedCcRole[];
+}
+
+export interface ProcessSimulationResult {
+  definition_id: string;
+  definition_code: string;
+  definition_name: string;
+  entity_type: WorkflowEntityType;
+  version: number;
+  total_steps: number;
+  blocked_steps: number;
+  warning_steps: number;
+  is_runnable: boolean;
+  steps: SimulatedStep[];
+}
+
 // ============ 服务目录 ============
 
 export type CatalogTier = 'gold' | 'silver' | 'bronze';

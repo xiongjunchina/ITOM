@@ -654,6 +654,25 @@ def new_version(def_id: str, body: DefinitionUpdate, db: Session = Depends(get_d
     return ok(_def_row(definition, db))
 
 
+class ProcessSimulateRequest(BaseModel):
+    preferred_assignee: str | None = None
+
+
+@router.post("/api/admin/process-definitions/{def_id}/simulate")
+def simulate_definition(
+    def_id: str,
+    body: ProcessSimulateRequest | None = None,
+    db: Session = Depends(get_db),
+    actor=Depends(require_perm("process_definitions", "view")),
+):
+    definition = db.get(ProcessDefinition, def_id)
+    if not definition or definition.is_deleted:
+        raise AppError("NOT_FOUND", "流程定义不存在", 404)
+    preferred = body.preferred_assignee if body else None
+    result = process_engine.simulate_process_definition(db, definition, preferred_assignee=preferred)
+    return ok(result)
+
+
 @router.get("/api/process-instances")
 def list_instances(
     status: str = "", entity_type: str = "", page: int = 1, page_size: int = 20,

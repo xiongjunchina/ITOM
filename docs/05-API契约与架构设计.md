@@ -447,6 +447,7 @@ POST /api/requirements/{id}/close            # 校验验收标准全勾 → 可�
 
 ```text
 GET/POST/PATCH /api/admin/process-definitions (含 steps 嵌套；步骤有稳定 step_code；已有实例的版本仅 cc_roles 可原地维护且只影响后续节点激活，节点/RACI/SLA 改动需另存新版本)
+POST /api/admin/process-definitions/{id}/simulate # 只读流程沙盒仿真：推演步骤处理人落点、候选人池、知会人推送与空悬阻断预警
 GET /api/process-instances?entity= | GET /api/process-monitor   # 卡点/超时聚合
 GET  /api/process-tasks/{id}/reassign-candidates  # 当前处理人/管理员可选；仅在岗且具有有效系统账号的人员，不写 viewed_at
 POST /api/process-tasks/{id}/complete | /reassign # reassign={assignee, reason?}；不推进节点/状态，写审计并通知目标
