@@ -34,15 +34,16 @@ test('default widths follow rendered header and current row content without spar
   assert.match(source, /'width:max-content'/);
   assert.match(source, /setMeasuredAutoWidths\(\(current\) => sameWidths\(current, nextWidths\) \? current : nextWidths\)/);
   assert.match(source, /measuredAutoWidths\[key\] \?\? estimatedContentColumnWidth\(column, rows\)/);
-  assert.match(source, /ellipsis: manuallySized \? source\.ellipsis : false/);
-  assert.match(source, /'sortable-table__auto-width-cell'/);
+  assert.match(source, /ellipsis: source\.ellipsis \? source\.ellipsis : \(manuallySized \? source\.ellipsis : false\)/);
+  assert.match(source, /!actionColumn && !source\.ellipsis && !manuallySized \? 'sortable-table__auto-width-cell' : ''/);
   assert.doesNotMatch(source, /widths\[stretch\.key\] \+= extra/);
   assert.match(source, /const measuredWidth = Object\.values\(displayWidths\)\.reduce/);
   assert.match(source, /x: Math\.max\(1, measuredWidth\)/);
   assert.match(source, /scroll=\{resolvedScroll\}/);
   assert.match(styles, /\.sortable-table--unified \.ant-table-thead > tr > th \{[\s\S]*?white-space: nowrap;/);
   assert.match(styles, /\.sortable-table--unified \.ant-table-container table \{[\s\S]*?min-width: 0 !important;/);
-  assert.match(styles, /\.sortable-table--unified \.sortable-table__auto-width-cell \{[\s\S]*?white-space: nowrap;/);
+  assert.match(styles, /\.sortable-table--unified \.sortable-table__auto-width-cell \{[\s\S]*?overflow: hidden;[\s\S]*?text-overflow: ellipsis;[\s\S]*?white-space: nowrap;/);
+  assert.match(styles, /\.sortable-table__fixed-left-cell\.ant-table-cell-fix-left \{[\s\S]*?overflow: hidden;/);
   assert.match(styles, /\.sortable-table__measure-host \{/);
 });
 

@@ -809,13 +809,14 @@ export default function SortableTable<T extends object>({ autoSort = true, colum
           fixed,
           render,
           width,
-          // 自动列宽已容纳当前完整内容，不再保留页面历史的省略号；用户明确
-          // 拖窄某列后才恢复该列原有的 ellipsis 语义。
-          ellipsis: manuallySized ? source.ellipsis : false,
+          // 声明 ellipsis 的列（如长标题、大文本）其列宽由上限截断（如 240px），
+          // 必须保留 ellipsis 语义，防止长文本溢出单元格边界与相邻列重叠；其余自动测宽列
+          // 在用户未手工拖窄前省略号为 false。
+          ellipsis: source.ellipsis ? source.ellipsis : (manuallySized ? source.ellipsis : false),
           className: [
             typeof source.className === 'string' ? source.className : '',
             actionColumn ? 'sortable-table__action-cell' : '',
-            !actionColumn && !manuallySized ? 'sortable-table__auto-width-cell' : '',
+            !actionColumn && !source.ellipsis && !manuallySized ? 'sortable-table__auto-width-cell' : '',
             fixed === 'left' ? 'sortable-table__fixed-left-cell' : '',
             fixed === 'right' ? 'sortable-table__fixed-right-cell' : '',
           ]
