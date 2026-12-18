@@ -80,7 +80,7 @@ GET/POST/PATCH/DELETE /api/admin/users   # admin; delete soft-deletes the accoun
 GET/POST/PATCH /api/members              # personnel master data
 GET /api/admin/master-data?category=     # dictionary (read-only for all, writable by admin)
 GET/PUT /api/admin/workflow-config       # state machine
-GET /api/admin/audit-logs
+GET /api/admin/audit-logs | GET /api/admin/audit-logs/options   # audit log list (supports entity_type / action / keyword filters) and filter options
 GET /api/notifications | POST /api/notifications/{id}/read | POST /api/notifications/read-all | POST /api/notifications/clear-read   # in-app notifications, bulk read, and read cleanup
 POST /api/attachments (multipart) | GET /api/attachments?entity= | GET /api/attachments/{id}/download
 POST /api/attachments/ticket-drafts (multipart) | DELETE /api/attachments/ticket-drafts/{id}   # pre-creation ticket drafts (service request, incident, problem, change)

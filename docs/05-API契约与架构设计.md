@@ -78,7 +78,7 @@ GET/POST/PATCH/DELETE /api/admin/users   # admin；删除为账号软删+解绑�
 GET/POST/PATCH /api/members              # 人员主数据
 GET /api/admin/master-data?category=     # 字典（全员只读，admin 可写）
 GET/PUT /api/admin/workflow-config       # 状态机
-GET /api/admin/audit-logs
+GET /api/admin/audit-logs | GET /api/admin/audit-logs/options   # 审计日志列表（支持 entity_type / action / keyword 过滤）及筛选选项
 GET /api/notifications | POST /api/notifications/{id}/read | POST /api/notifications/read-all | POST /api/notifications/clear-read   # 站内通知、批量已读与已读清理
 POST /api/attachments?entity_type=&entity_id= (multipart) | GET /api/attachments?entity_type=&entity_id= | GET /api/attachments/{id}/download
 POST /api/attachments/ticket-drafts (multipart) | DELETE /api/attachments/ticket-drafts/{id}   # 工单（服务请求/事件/问题/变更）建单前临时附件

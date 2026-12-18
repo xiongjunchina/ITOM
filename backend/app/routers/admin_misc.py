@@ -1,5 +1,6 @@
 """数据字典 / 状态机配置 / 审计日志（admin）。"""
 from fastapi import APIRouter, Depends
+from sqlalchemy import distinct, or_
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -168,17 +169,58 @@ def get_workflow_config(entity_type: str = "", db: Session = Depends(get_db), _=
     )
 
 
+@router.get("/audit-logs/options")
+def get_audit_log_options(
+    db: Session = Depends(get_db),
+    _=Depends(require_perm("admin_audit", "view")),
+):
+    """返回审计日志中已记录的动作和实体类型选项，供筛选器快速选择。"""
+    actions = [
+        r[0]
+        for r in db.query(distinct(AuditLog.action))
+        .filter(AuditLog.action.isnot(None), AuditLog.action != "")
+        .order_by(AuditLog.action)
+        .limit(100)
+        .all()
+        if r[0]
+    ]
+    entity_types = [
+        r[0]
+        for r in db.query(distinct(AuditLog.entity_type))
+        .filter(AuditLog.entity_type.isnot(None), AuditLog.entity_type != "")
+        .order_by(AuditLog.entity_type)
+        .limit(100)
+        .all()
+        if r[0]
+    ]
+    return ok({"actions": actions, "entity_types": entity_types})
+
+
 @router.get("/audit-logs")
 def list_audit_logs(
     page: int = 1,
     page_size: int = 20,
     entity_type: str = "",
+    action: str = "",
+    keyword: str = "",
     db: Session = Depends(get_db),
     _=Depends(require_perm("admin_audit", "view")),
 ):
     query = db.query(AuditLog)
     if entity_type:
-        query = query.filter(AuditLog.entity_type == entity_type)
+        query = query.filter(AuditLog.entity_type.ilike(f"%{entity_type.strip()}%"))
+    if action:
+        query = query.filter(AuditLog.action.ilike(f"%{action.strip()}%"))
+    if keyword:
+        kw = f"%{keyword.strip()}%"
+        query = query.filter(
+            or_(
+                AuditLog.entity_type.ilike(kw),
+                AuditLog.entity_id.ilike(kw),
+                AuditLog.action.ilike(kw),
+                AuditLog.actor_name.ilike(kw),
+            )
+        )
     items, total = paginate(query.order_by(AuditLog.created_at.desc()), page, page_size)
     return ok(
         [

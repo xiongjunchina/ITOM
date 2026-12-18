@@ -221,3 +221,19 @@ def test_master_data_seeded_and_audit(client, admin_headers):
     body = resp.json()
     assert body["total"] > 0  # 前面的 CRUD 已产生审计
     assert body["data"][0]["actor_name"]
+
+    # 验证审计选项接口与动作/关键字筛选
+    opts_resp = client.get("/api/admin/audit-logs/options", headers=admin_headers)
+    assert opts_resp.status_code == 200
+    opts_data = opts_resp.json()["data"]
+    assert "actions" in opts_data
+    assert "entity_types" in opts_data
+    assert "create" in opts_data["actions"]
+
+    action_resp = client.get("/api/admin/audit-logs?action=create", headers=admin_headers)
+    assert action_resp.status_code == 200
+    assert all(item["action"] == "create" for item in action_resp.json()["data"])
+
+    kw_resp = client.get("/api/admin/audit-logs?keyword=auth_user", headers=admin_headers)
+    assert kw_resp.status_code == 200
+    assert len(kw_resp.json()["data"]) > 0

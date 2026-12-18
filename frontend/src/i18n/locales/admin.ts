@@ -34,6 +34,11 @@ export const zh: Dict = {
   // 审计日志
   'admin.audit.title': '审计日志',
   'admin.audit.filterPlaceholder': '按实体类型筛选，如 user / member',
+  'admin.audit.actionPlaceholder': '按动作筛选',
+  'admin.audit.entityTypePlaceholder': '按实体类型筛选',
+  'admin.audit.keywordPlaceholder': '搜索实体 ID / 操作人 / 关键字',
+  'admin.audit.search': '查询',
+  'admin.audit.reset': '重置',
   'admin.audit.time': '时间',
   'admin.audit.entityType': '实体类型',
   'admin.audit.entityId': '实体 ID',
@@ -516,6 +521,11 @@ export const en: Dict = {
 
   'admin.audit.title': 'Audit Log',
   'admin.audit.filterPlaceholder': 'Filter by entity type, e.g. user / member',
+  'admin.audit.actionPlaceholder': 'Filter by action',
+  'admin.audit.entityTypePlaceholder': 'Filter by entity type',
+  'admin.audit.keywordPlaceholder': 'Search entity ID / actor / keyword',
+  'admin.audit.search': 'Search',
+  'admin.audit.reset': 'Reset',
   'admin.audit.time': 'Time',
   'admin.audit.entityType': 'Entity type',
   'admin.audit.entityId': 'Entity ID',
