@@ -69,7 +69,7 @@ export const zh: Dict = {
   'profile.auditTitle': '我的操作记录',
   'profile.auditTotal': '共 {n} 条',
   'profile.auditTime': '时间',
-  'profile.auditAction': '操作',
+  'profile.auditAction': '动作',
   'profile.auditObject': '对象',
   'profile.auditDetail': '详情',
   'profile.todosTitle': '待办事项',

@@ -404,7 +404,7 @@ export default function Profile() {
         }}
         columns={[
           { title: t('profile.auditTime'), dataIndex: 'created_at', render: (v: string) => dayjs(v).format('YYYY-MM-DD HH:mm') },
-          { title: t('profile.auditAction'), dataIndex: 'action' },
+          { title: t('profile.auditAction'), dataIndex: 'action', width: 140 },
           { title: t('profile.auditObject'), render: (_, r) => `${r.entity_type} · ${r.entity_id}` },
           { title: t('profile.auditDetail'), dataIndex: 'summary', render: (v) => v ? JSON.stringify(v) : '-' },
         ]}

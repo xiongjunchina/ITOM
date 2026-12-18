@@ -71,9 +71,12 @@ test('operation columns use compact icon buttons with hover and accessible label
   assert.match(sortableTable, /<Tooltip title=\{label\}>\{converted\}<\/Tooltip>/);
   assert.match(sortableTable, /'aria-label': element\.props\['aria-label'\] \?\? label/);
   assert.match(sortableTable, /sortable-table__action-icon-button/);
+  assert.match(sortableTable, /const hasDataIndex =/);
   assert.match(styles, /\.sortable-table__action-icon-button \{[\s\S]*?width: 28px;[\s\S]*?height: 28px;/);
-  assert.match(styles, /\.sortable-table__action-cell\.ant-table-cell \{[\s\S]*?padding-inline: 2px !important;/);
+  assert.match(styles, /\.sortable-table__action-cell\.ant-table-cell \{[\s\S]*?padding-inline: 2px !important;[\s\S]*?overflow: hidden;/);
   assert.match(styles, /\.sortable-table__action-cell \.ant-space \{[\s\S]*?column-gap: 0 !important;/);
+  assert.match(styles, /\.sortable-table--unified \.ant-table-tbody > tr > td \{[\s\S]*?overflow: hidden;[\s\S]*?text-overflow: ellipsis;/);
+  assert.match(styles, /\.sortable-table--unified \.ant-tag \{[\s\S]*?max-width: 100%;[\s\S]*?overflow: hidden;[\s\S]*?text-overflow: ellipsis;/);
 });
 
 test('right-fixed cells are opaque isolated overlays instead of exposing scrolled columns underneath', () => {

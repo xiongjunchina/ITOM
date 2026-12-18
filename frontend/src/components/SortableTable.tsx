@@ -524,11 +524,16 @@ function measureRenderedColumnWidths(anchor: HTMLElement, actionKeys: Set<string
 }
 
 function isActionColumn<T extends object>(column: ColumnType<T>, key: string): boolean {
-  const dataIndex = Array.isArray(column.dataIndex) ? column.dataIndex.join('.') : String(column.dataIndex ?? '');
-  const normalized = `${key}|${dataIndex}`.toLocaleLowerCase();
-  const title = nodeText(column.title).toLocaleLowerCase();
-  return ['action', 'actions', 'operation', 'operations', 'ops'].some((token) => normalized.split('|').includes(token))
-    || /(?:操作|操作项|actions?|operations?)$/i.test(title);
+  const hasDataIndex = Array.isArray(column.dataIndex)
+    ? column.dataIndex.length > 0
+    : (column.dataIndex != null && column.dataIndex !== '');
+  if (hasDataIndex) {
+    return false;
+  }
+  const title = nodeText(column.title).trim().toLocaleLowerCase();
+  const normalizedKey = (column.key != null ? String(column.key) : key).trim().toLocaleLowerCase();
+  return ['action', 'actions', 'operation', 'operations', 'ops'].includes(normalizedKey)
+    || /^(?:操作|操作项|actions?|operations?)$/i.test(title);
 }
 
 function actionIcon(label: string): ReactNode {

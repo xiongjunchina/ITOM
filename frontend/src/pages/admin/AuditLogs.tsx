@@ -56,7 +56,7 @@ export default function AuditLogs() {
     {
       title: t('admin.audit.action'),
       dataIndex: 'action',
-      width: 100,
+      width: 160,
       render: (v: string) => <Tag color={ACTION_COLORS[v] ?? 'default'}>{v}</Tag>,
     },
     { title: t('admin.audit.actor'), dataIndex: 'actor_name', width: 120 },

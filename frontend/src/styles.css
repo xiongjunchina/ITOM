@@ -783,6 +783,7 @@ html[data-theme='dark'] .table-standard-toolbar__count,
 .sortable-table__action-cell.ant-table-cell {
   padding-inline: 2px !important;
   white-space: nowrap;
+  overflow: hidden;
 }
 
 .sortable-table__action-cell .ant-space {
@@ -822,6 +823,27 @@ html[data-theme='dark'] .table-standard-toolbar__count,
   box-shadow: -10px 0 14px -12px rgba(15, 23, 42, .55);
 }
 .sortable-table--unified .ant-table-thead > tr > th {
+  white-space: nowrap;
+}
+.sortable-table--unified .ant-table-tbody > tr > td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sortable-table--unified .ant-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.sortable-table--unified .ant-badge {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.sortable-table--unified .ant-badge-status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sortable-table--unified .ant-table-container table {
