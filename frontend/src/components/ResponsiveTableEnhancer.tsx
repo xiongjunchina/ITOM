@@ -50,12 +50,17 @@ function createController(wrapper: HTMLElement, scroll: HTMLElement, activateTab
 
   wrapper.classList.add('responsive-table--enhanced');
 
-  let syncing = false;
+  let activeScroller: HTMLElement | null = null;
+  let clearFrame = 0;
   const sync = (source: HTMLElement, target: HTMLElement) => {
-    if (syncing) return;
-    syncing = true;
+    if (activeScroller && activeScroller !== source) return;
+    activeScroller = source;
     target.scrollLeft = source.scrollLeft;
-    window.requestAnimationFrame(() => { syncing = false; });
+    if (clearFrame) window.cancelAnimationFrame(clearFrame);
+    clearFrame = window.requestAnimationFrame(() => {
+      activeScroller = null;
+      clearFrame = 0;
+    });
   };
   const onBottomScroll = () => sync(bottom, scroll);
   const onBodyScroll = () => sync(scroll, bottom);
@@ -65,6 +70,13 @@ function createController(wrapper: HTMLElement, scroll: HTMLElement, activateTab
   wrapper.addEventListener('pointerenter', onActivate);
   wrapper.addEventListener('focusin', onActivate);
   scroll.addEventListener('scroll', onActivate, { passive: true });
+  const onBottomWheel = (event: WheelEvent) => {
+    if (event.deltaY && !event.deltaX) {
+      event.preventDefault();
+      bottom.scrollLeft += event.deltaY;
+    }
+  };
+  bottom.addEventListener('wheel', onBottomWheel, { passive: false });
 
   let positionFrame = 0;
   const update = () => {
@@ -122,6 +134,7 @@ function createController(wrapper: HTMLElement, scroll: HTMLElement, activateTab
     cleanup: () => {
       bottom.removeEventListener('scroll', onBottomScroll);
       scroll.removeEventListener('scroll', onBodyScroll);
+      bottom.removeEventListener('wheel', onBottomWheel);
       wrapper.removeEventListener('pointerenter', onActivate);
       wrapper.removeEventListener('focusin', onActivate);
       scroll.removeEventListener('scroll', onActivate);
@@ -130,6 +143,7 @@ function createController(wrapper: HTMLElement, scroll: HTMLElement, activateTab
       window.removeEventListener('scroll', scheduleUpdate);
       document.removeEventListener('scroll', scheduleUpdate, true);
       if (positionFrame) window.cancelAnimationFrame(positionFrame);
+      if (clearFrame) window.cancelAnimationFrame(clearFrame);
       bottom.remove();
       wrapper.classList.remove('responsive-table--enhanced', 'responsive-table--floating-scroll-active');
     },

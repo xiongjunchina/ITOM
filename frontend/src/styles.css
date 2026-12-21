@@ -969,22 +969,24 @@ html[data-theme='dark'] .batch-operation-toolbar,
   background: #17243a;
 }
 
-/* 宽表操作：轻量透明底悬浮横向滚动条，并保留表内原生条作故障兜底。 */
+/* 宽表操作：吸底悬浮横向滚动条，支持鼠标拖拽/轨道点击/滚轮联动，保留表内原生条作到底兜底。 */
 .responsive-table__bottom-scroll {
   position: fixed;
   left: 0;
   bottom: 0;
-  z-index: 20;
-  height: 8px;
-  min-height: 8px;
+  z-index: 30;
+  height: 12px;
+  min-height: 12px;
   overflow-x: auto;
   overflow-y: hidden;
   box-sizing: border-box;
-  background: transparent;
-  border: none;
-  pointer-events: none;
+  background: rgba(248, 250, 252, 0.94);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08);
+  pointer-events: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  scrollbar-color: rgba(100, 116, 139, 0.65) rgba(241, 245, 249, 0.6);
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .responsive-table__bottom-scroll[data-visible='false'] {
@@ -995,24 +997,50 @@ html[data-theme='dark'] .batch-operation-toolbar,
   min-height: 0;
   border: 0;
 }
-.responsive-table__bottom-scroll > div { min-width: 100%; height: 1px; }
-.responsive-table__bottom-scroll::-webkit-scrollbar { height: 8px; }
-.responsive-table__bottom-scroll::-webkit-scrollbar-track { background: transparent; }
-.responsive-table__bottom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
-  border-radius: 9999px;
+.responsive-table__bottom-scroll[data-visible='true'] {
+  visibility: visible;
+  opacity: 1;
   pointer-events: auto;
 }
-.responsive-table__bottom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.75); }
+.responsive-table__bottom-scroll > div { min-width: 100%; height: 1px; }
+.responsive-table__bottom-scroll::-webkit-scrollbar { height: 12px; }
+.responsive-table__bottom-scroll::-webkit-scrollbar-track {
+  background: rgba(241, 245, 249, 0.7);
+  border-radius: 9999px;
+}
+.responsive-table__bottom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.6);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  cursor: grab;
+}
+.responsive-table__bottom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.85);
+  background-clip: padding-box;
+}
+.responsive-table__bottom-scroll::-webkit-scrollbar-thumb:active {
+  background: #334155;
+  cursor: grabbing;
+}
 
 html[data-theme='dark'] .responsive-table__bottom-scroll {
-  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  background: rgba(23, 36, 58, 0.95);
+  border-top-color: rgba(49, 82, 143, 0.7);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.35);
+  scrollbar-color: rgba(148, 163, 184, 0.6) rgba(15, 23, 42, 0.5);
+}
+html[data-theme='dark'] .responsive-table__bottom-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.5);
 }
 html[data-theme='dark'] .responsive-table__bottom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.55);
 }
 html[data-theme='dark'] .responsive-table__bottom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(203, 213, 225, 0.75);
+  background: rgba(203, 213, 225, 0.85);
+}
+html[data-theme='dark'] .responsive-table__bottom-scroll::-webkit-scrollbar-thumb:active {
+  background: #f1f5f9;
 }
 
 .ant-table-wrapper.responsive-table--enhanced .ant-table-body,
